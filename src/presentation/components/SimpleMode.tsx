@@ -130,6 +130,65 @@ export function SimpleMode({
     downloadAll(doneItems);
   }, [doneItems, downloadAll]);
 
+  const renderDownloadControls = (
+    variant: "primary" | "secondary",
+    directDownloadLabel: string,
+  ) => {
+    const zipLabel = isZipping
+      ? `Zipping... ${Math.round(zipProgress * 100)}%`
+      : "Download ZIP";
+
+    if (doneItems.length > 1) {
+      if (settings.generateLog) {
+        return (
+          <Button
+            onClick={handleDownloadCompleted}
+            variant={variant}
+            className="w-full"
+            disabled={isZipping}
+            leading={<PackageIcon />}
+          >
+            {zipLabel}
+          </Button>
+        );
+      }
+
+      return (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Button
+            onClick={handleDownloadFiles}
+            variant="secondary"
+            className="w-full"
+            leading={<DownloadIcon />}
+          >
+            Download Files
+          </Button>
+          <Button
+            onClick={handleDownloadCompleted}
+            variant={variant}
+            className="w-full"
+            disabled={isZipping}
+            leading={<PackageIcon />}
+          >
+            {zipLabel}
+          </Button>
+        </div>
+      );
+    }
+
+    return (
+      <Button
+        onClick={handleDownloadCompleted}
+        variant={variant}
+        className="w-full"
+        disabled={settings.generateLog && isZipping}
+        leading={settings.generateLog ? <PackageIcon /> : <DownloadIcon />}
+      >
+        {settings.generateLog ? zipLabel : directDownloadLabel}
+      </Button>
+    );
+  };
+
   return (
     <div className="grid gap-5 lg:grid-cols-2 lg:gap-6 xl:gap-8">
       <div className="order-2 flex flex-col gap-5 lg:order-1">
@@ -212,73 +271,11 @@ export function SimpleMode({
                   Cancel
                 </Button>
                 {hasDownloadableItems &&
-                  (doneItems.length > 1 ? (
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <Button
-                        onClick={handleDownloadFiles}
-                        variant="secondary"
-                        className="w-full"
-                        leading={<DownloadIcon />}
-                      >
-                        Download Files
-                      </Button>
-                      <Button
-                        onClick={handleDownloadCompleted}
-                        variant="secondary"
-                        className="w-full"
-                        disabled={isZipping}
-                        leading={<PackageIcon />}
-                      >
-                        {isZipping
-                          ? `Zipping... ${Math.round(zipProgress * 100)}%`
-                          : "Download ZIP"}
-                      </Button>
-                    </div>
-                  ) : (
-                    <Button
-                      onClick={handleDownloadCompleted}
-                      variant="secondary"
-                      className="w-full"
-                      leading={<DownloadIcon />}
-                    >
-                      Download Completed
-                    </Button>
-                  ))}
+                  renderDownloadControls("secondary", "Download Completed")}
               </>
             ) : allDone ? (
               <>
-                {doneItems.length > 1 ? (
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <Button
-                      onClick={handleDownloadFiles}
-                      variant="secondary"
-                      className="w-full"
-                      leading={<DownloadIcon />}
-                    >
-                      Download Files
-                    </Button>
-                    <Button
-                      onClick={handleDownloadCompleted}
-                      variant="primary"
-                      className="w-full"
-                      disabled={isZipping}
-                      leading={<PackageIcon />}
-                    >
-                      {isZipping
-                        ? `Zipping... ${Math.round(zipProgress * 100)}%`
-                        : "Download ZIP"}
-                    </Button>
-                  </div>
-                ) : (
-                  <Button
-                    onClick={handleDownloadCompleted}
-                    variant="primary"
-                    className="w-full"
-                    leading={<DownloadIcon />}
-                  >
-                    Download
-                  </Button>
-                )}
+                {renderDownloadControls("primary", "Download")}
                 <Button
                   onClick={handleClearAll}
                   variant="ghost"
@@ -302,40 +299,7 @@ export function SimpleMode({
                     : "Images"}
                 </Button>
                 {hasDownloadableItems && (
-                  <>
-                    {doneItems.length > 1 ? (
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <Button
-                          onClick={handleDownloadFiles}
-                          variant="secondary"
-                          className="w-full"
-                          leading={<DownloadIcon />}
-                        >
-                          Download Files
-                        </Button>
-                        <Button
-                          onClick={handleDownloadCompleted}
-                          variant="secondary"
-                          className="w-full"
-                          disabled={isZipping}
-                          leading={<PackageIcon />}
-                        >
-                          {isZipping
-                            ? `Zipping... ${Math.round(zipProgress * 100)}%`
-                            : "Download ZIP"}
-                        </Button>
-                      </div>
-                    ) : (
-                      <Button
-                        onClick={handleDownloadCompleted}
-                        variant="secondary"
-                        className="w-full"
-                        leading={<DownloadIcon />}
-                      >
-                        Download Completed
-                      </Button>
-                    )}
-                  </>
+                  renderDownloadControls("secondary", "Download Completed")
                 )}
               </>
             )}

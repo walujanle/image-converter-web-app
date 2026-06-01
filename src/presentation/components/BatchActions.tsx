@@ -24,6 +24,7 @@ export function BatchActions({
   const hasPending = items.some(
     (i) => i.status === "pending" || i.status === "failed",
   );
+  const downloadUsesZip = settings.generateLog || done.length > 1;
 
   const handleDownloadAll = async () => {
     await downloadBatch(items, settings);
@@ -54,13 +55,15 @@ export function BatchActions({
         variant="secondary"
         onClick={handleDownloadAll}
         disabled={done.length === 0 || isZipping}
-        leading={done.length > 1 ? <PackageIcon /> : <DownloadIcon />}
+        leading={downloadUsesZip ? <PackageIcon /> : <DownloadIcon />}
         className="w-full sm:w-auto"
       >
-        {done.length > 1
+        {downloadUsesZip
           ? isZipping
             ? `Zipping... ${Math.round(zipProgress * 100)}%`
-            : `Download ZIP (${done.length})`
+            : done.length > 1
+              ? `Download ZIP (${done.length})`
+              : "Download ZIP"
           : "Download"}
       </Button>
       <div className="text-center text-xs font-medium text-neutral-500 dark:text-neutral-400 sm:ml-auto sm:text-right">

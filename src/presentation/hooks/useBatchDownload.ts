@@ -3,7 +3,10 @@ import { downloadBlob } from "@data/download";
 import { artifactsAsZipEntries, createZip, type ZipEntry } from "@data/zip";
 import { useCallback, useState } from "react";
 
-function buildDatasetLog(items: BatchItem[], numberingEnabled: boolean): Blob {
+export function buildDatasetLog(
+  items: BatchItem[],
+  numberingEnabled: boolean,
+): Blob {
   const lines: string[] = [];
   for (let i = 0; i < items.length; i += 1) {
     const item = items[i];
@@ -15,6 +18,32 @@ function buildDatasetLog(items: BatchItem[], numberingEnabled: boolean): Blob {
   }
   const text = lines.join("\n") + "\n";
   return new Blob([text], { type: "text/plain" });
+}
+
+export function shouldUseZipDownload(
+  completedCount: number,
+  settings: ConverterSettings,
+): boolean {
+  return completedCount > 1 || settings.generateLog;
+}
+
+export function createDownloadZipEntries(
+  items: BatchItem[],
+  settings: ConverterSettings,
+): ZipEntry[] {
+  const artifacts = items
+    .map((item) => item.artifact)
+    .filter((artifact): artifact is NonNullable<typeof artifact> =>
+      Boolean(artifact),
+    );
+  if (artifacts.length === 0) return [];
+
+  const entries: ZipEntry[] = artifactsAsZipEntries(artifacts);
+  if (settings.generateLog) {
+    const logBlob = buildDatasetLog(items, settings.numberingEnabled);
+    entries.push({ name: "dataset_log.txt", blob: logBlob });
+  }
+  return entries;
 }
 
 export function useBatchDownload() {
@@ -31,18 +60,12 @@ export function useBatchDownload() {
 
   const downloadZip = useCallback(
     async (items: BatchItem[], settings: ConverterSettings) => {
-      if (items.length <= 1) return;
+      const entries = createDownloadZipEntries(items, settings);
+      if (entries.length === 0) return;
+
       setIsZipping(true);
       setZipProgress(0);
       try {
-        const artifacts = items
-          .map((i) => i.artifact)
-          .filter((a): a is NonNullable<typeof a> => Boolean(a));
-        const entries: ZipEntry[] = artifactsAsZipEntries(artifacts);
-        if (settings.generateLog) {
-          const logBlob = buildDatasetLog(items, settings.numberingEnabled);
-          entries.push({ name: "dataset_log.txt", blob: logBlob });
-        }
         const blob = await createZip(entries, setZipProgress);
         downloadBlob(blob, `converted-${Date.now()}.zip`);
       } finally {
@@ -57,7 +80,7 @@ export function useBatchDownload() {
     async (items: BatchItem[], settings: ConverterSettings) => {
       const done = items.filter((i) => i.status === "done" && i.artifact);
       if (done.length === 0) return;
-      if (done.length === 1) {
+      if (!shouldUseZipDownload(done.length, settings)) {
         const artifact = done[0].artifact;
         if (artifact) downloadBlob(artifact.blob, artifact.outputName);
         return;

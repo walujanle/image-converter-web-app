@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+# v1.0.3 - 1 June 2026
+
+## Fixed
+
+- Changed non-individual download behavior so enabling dataset list generation packages downloads as ZIP files, including single completed-image downloads from batch controls.
+- Kept per-image queue downloads as direct file downloads so individual image saves do not create dataset ZIP archives.
+- Updated Simple Mode and Advanced Mode download labels to show ZIP behavior when dataset list generation is active.
+
 # v1.0.2 - 1 June 2026
 
 ## Fixed

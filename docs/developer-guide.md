@@ -7,7 +7,7 @@ This guide is for developers and AI assistants continuing Image Converter Web Ap
 ## Quick Context
 
 - **Project**: Image Converter Web App.
-- **Version**: `1.0.2 - Stable Version`.
+- **Version**: `1.0.3 - Stable Version`.
 - **Type**: Browser-native image conversion app.
 - **Runtime**: React + TypeScript + Vite + Web Workers + `@walujanle/image-converter-wasm`.
 - **State**: Zustand.
@@ -56,7 +56,7 @@ Last verified on 2026-06-01:
 
 - `bun run lint`: passed.
 - `bun run typecheck`: passed.
-- `bun run test`: passed with 21 test files and 272 tests.
+- `bun run test`: passed with 21 test files and 274 tests.
 - `bun run test:coverage`: passed.
 - `bun run audit`: no vulnerabilities found.
 - `bun run build`: passed.
@@ -369,6 +369,6 @@ When changing binary logic, add tests in the WASM package before broad refactors
 - Resize controls are available in advanced mode only with optional aspect ratio lock derived from queued images. Maximum resize input is 7680 px.
 - Simple and advanced modes have independent settings and queues.
 - Numbering applies to the generated dataset log file content, not to individual downloaded filenames.
-- Dataset log generation is available for ZIP batch downloads when enabled.
+- Dataset log generation forces non-individual downloads through ZIP packaging when enabled, including single-image batch downloads, so `dataset_log.txt` can be included.
 - Full WCAG conformance requires manual and automated accessibility testing beyond unit tests.
 - Compliance programs require operational controls outside this source repository.

@@ -2,7 +2,7 @@
 
 A browser-native image converter for batch image processing. Files are processed locally in the browser with Web Workers and the `@walujanle/image-converter-wasm` Rust/WebAssembly package. This repository does not include an upload API.
 
-**Current project version**: `1.0.2 - Stable Version`
+**Current project version**: `1.0.3 - Stable Version`
 
 ## What It Does
 
@@ -128,7 +128,7 @@ Full WCAG conformance still requires manual assistive technology testing and aut
 - PNG compression optimization is optional.
 - Auto suffix appends resolution and quality info to output filenames when enabled.
 - Numbering applies to the generated dataset log file, not to individual filenames.
-- Dataset log generation is available for ZIP batch downloads when enabled.
+- Dataset log generation forces non-individual downloads through ZIP packaging when enabled, including single-image batch downloads, so `dataset_log.txt` is delivered with the images.
 - Production bundle size is not stated here; run a fresh build when release measurement is required.
 
 ## Validation Baseline
@@ -137,14 +137,14 @@ Last verified on 2026-06-01:
 
 - `bun run lint`: passed.
 - `bun run typecheck`: passed.
-- `bun run test`: 272 tests passed across 21 test files.
+- `bun run test`: 274 tests passed across 21 test files.
 - `bun run test:coverage`: passed.
 - `bun run audit`: no vulnerabilities found.
 - `bun run build`: passed.
 
 ## Stable Status
 
-The source project is ready for `1.0.2` stable from a functional web-app standpoint. Legal compliance certification, full WCAG certification, and production header verification still depend on the final deployment environment and operational controls.
+The source project is ready for `1.0.3` stable from a functional web-app standpoint. Legal compliance certification, full WCAG certification, and production header verification still depend on the final deployment environment and operational controls.
 
 ## License
 

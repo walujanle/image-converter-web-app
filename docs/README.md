@@ -13,12 +13,12 @@ The root `CHANGELOG.md` records stable release notes.
 
 ## Project Status
 
-- **Version**: `1.0.2 - Stable Version` from `PROJECT_VERSION`.
-- **Package metadata**: `package.json` version is `1.0.2`.
+- **Version**: `1.0.3 - Stable Version` from `PROJECT_VERSION`.
+- **Package metadata**: `package.json` version is `1.0.3`.
 - **License**: `AGPL-3.0-only`.
 - **Runtime model**: Browser-native, local-first image conversion.
 - **Validation baseline**: Last verified with `bun run lint`, `bun run typecheck`, `bun run test`, `bun run test:coverage`, `bun run audit`, and `bun run build` on 2026-06-01.
-- **Test count**: 272 tests across 21 test files.
+- **Test count**: 274 tests across 21 test files.
 - **Dependency audit**: `bun run audit` found no vulnerabilities.
 
 ## Source Of Truth

@@ -171,7 +171,7 @@ Important limits:
 - UI install/warmup timeout: 15 seconds in `useEngineInstall`.
 - Resize input max: 7680 px.
 - HEIC/HEIF is input-only in the current Rust/WASM engine.
-- Dataset log generation (`dataset_log.txt`) and numbering are available for ZIP batch downloads when enabled.
+- Dataset log generation (`dataset_log.txt`) and numbering are available for non-individual downloads when enabled; those downloads are packaged as ZIP files so the log can be delivered with the images.
 
 ## Streaming Decision
 
@@ -238,9 +238,9 @@ Security and privacy risks:
 
 `src/presentation/hooks/useBatchDownload.ts` handles artifact downloads and ZIP creation:
 
-- Single artifact: direct browser download.
+- Single artifact: direct browser download unless `generateLog` is enabled.
 - Multiple artifacts: ZIP bundle download.
-- When `generateLog` is enabled, `dataset_log.txt` is included in the ZIP.
+- When `generateLog` is enabled, non-individual downloads use ZIP packaging and include `dataset_log.txt`, including single completed-image downloads from the batch controls.
 - When `numberingEnabled` is enabled, log entries are prefixed with `1.`, `2.`, etc.
 
 ## Production Cache Model
@@ -327,7 +327,7 @@ bun run audit
 bun run build
 ```
 
-Latest known test result: 21 test files and 272 tests passing.
+Latest known test result: 21 test files and 274 tests passing.
 Dependency audit found no vulnerabilities.
 
 Do not claim legal compliance, full accessibility certification, or final deployment security from repository checks alone.
