@@ -2,7 +2,7 @@
 
 A browser-native image converter for batch image processing. Files are processed locally in the browser with Web Workers and the `@walujanle/image-converter-wasm` Rust/WebAssembly package. This repository does not include an upload API.
 
-**Current project version**: `1.0.0 - Stable Version`
+**Current project version**: `1.0.1 - Stable Version`
 
 ## What It Does
 
@@ -104,8 +104,8 @@ file selection
 ## Security and Privacy Notes
 
 - Image conversion is local-first in the browser.
-- The repository has no upload API, cookies, analytics, or tracking code.
-- Production static headers in `public/_headers` include CSP, HSTS, Referrer-Policy, Permissions-Policy, nosniff, frame denial, COOP/COEP, and CORP directives for hosts that support that file.
+- The repository has no upload API, cookies, or first-party analytics code.
+- Production static headers in `public/_headers` include HSTS, Referrer-Policy, Permissions-Policy, nosniff, frame denial, COOP/COEP, and CORP directives for hosts that support that file.
 - File validation checks declared MIME, binary signatures, and ISO BMFF brands where supported.
 - Large or unsafe images may be rejected before conversion.
 - Metadata preservation is opt-in because metadata can include private information such as location, camera, author, or editing history.
@@ -143,7 +143,7 @@ Last verified on 2026-06-01:
 
 ## Stable Status
 
-The source project is ready for `1.0.0` stable from a functional web-app standpoint. Legal compliance certification, full WCAG certification, and production header verification still depend on the final deployment environment and operational controls.
+The source project is ready for `1.0.1` stable from a functional web-app standpoint. Legal compliance certification, full WCAG certification, and production header verification still depend on the final deployment environment and operational controls.
 
 ## License
 

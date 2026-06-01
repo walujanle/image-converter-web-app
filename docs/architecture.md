@@ -278,11 +278,11 @@ Limit: full WCAG conformance still requires manual assistive technology testing 
 Runtime security choices:
 
 - No upload API in this repository.
-- No cookies, analytics, or tracking code.
+- No cookies or first-party analytics code in this repository.
 - Content validation before conversion.
 - Filename sanitization before downloads.
 - Worker isolation for CPU-heavy work.
-- Production static headers in `public/_headers` define CSP, HSTS, Referrer-Policy, Permissions-Policy, nosniff, frame denial, COOP/COEP, CORP, and immutable cache directives for hosts that support Netlify/Cloudflare-style header files.
+- Production static headers in `public/_headers` define HSTS, Referrer-Policy, Permissions-Policy, nosniff, frame denial, COOP/COEP, CORP, and immutable cache directives for hosts that support static header files.
 
 Compliance note:
 

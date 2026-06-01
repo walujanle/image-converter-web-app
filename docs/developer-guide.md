@@ -7,7 +7,7 @@ This guide is for developers and AI assistants continuing Image Converter Web Ap
 ## Quick Context
 
 - **Project**: Image Converter Web App.
-- **Version**: `1.0.0 - Stable Version`.
+- **Version**: `1.0.1 - Stable Version`.
 - **Type**: Browser-native image conversion app.
 - **Runtime**: React + TypeScript + Vite + Web Workers + `@walujanle/image-converter-wasm`.
 - **State**: Zustand.
@@ -304,7 +304,6 @@ Risks:
 
 - Serving stale WASM.
 - Breaking COOP/COEP.
-- Blocking worker or WASM execution through CSP.
 - Installing service workers during development.
 
 ### Change Metadata Behavior

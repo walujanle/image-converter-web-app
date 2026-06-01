@@ -11,8 +11,8 @@ The root `README.md` is the public entry point for setup, features, commands, cu
 
 ## Project Status
 
-- **Version**: `1.0.0 - Stable Version` from `PROJECT_VERSION`.
-- **Package metadata**: `package.json` version is `1.0.0`.
+- **Version**: `1.0.1 - Stable Version` from `PROJECT_VERSION`.
+- **Package metadata**: `package.json` version is `1.0.1`.
 - **License**: `AGPL-3.0-only`.
 - **Runtime model**: Browser-native, local-first image conversion.
 - **Validation baseline**: Last verified with `bun run lint`, `bun run typecheck`, `bun run test`, `bun run test:coverage`, `bun run audit`, and `bun run build` on 2026-06-01.
@@ -49,6 +49,6 @@ The web app is licensed as `AGPL-3.0-only` to match the distributed WASM engine 
 
 ## Additional Information
 
-- This repository has no upload API, cookies, analytics, or tracking code.
+- This repository has no upload API, cookies, or first-party analytics code.
 - Metadata preservation can retain sensitive camera/location/creator data when enabled.
 - Stable source readiness does not replace release-specific browser testing, accessibility testing, and deployment-header verification.
