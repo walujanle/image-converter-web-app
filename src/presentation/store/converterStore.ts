@@ -43,6 +43,11 @@ function hasCropValues(crop: CropPercent): boolean {
   return crop.top > 0 || crop.right > 0 || crop.bottom > 0 || crop.left > 0;
 }
 
+function normalizeSettings(settings: ConverterSettings): ConverterSettings {
+  if (settings.generateLog || !settings.numberingEnabled) return settings;
+  return { ...settings, numberingEnabled: false };
+}
+
 function makeSettingsStorage(key: string) {
   return createJsonStorage<ConverterSettings>(key, (raw) => {
     if (typeof raw !== "object" || raw === null) throw new Error("invalid");
@@ -77,8 +82,9 @@ function makeSettingsStorage(key: string) {
         stored.numberingEnabled ?? DEFAULT_SETTINGS.numberingEnabled,
       maxBatchSize: stored.maxBatchSize ?? DEFAULT_SETTINGS.maxBatchSize,
     };
-    validateSettings(merged);
-    return merged;
+    const normalized = normalizeSettings(merged);
+    validateSettings(normalized);
+    return normalized;
   });
 }
 
@@ -113,7 +119,7 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
     const mode = get().mode;
     const current =
       mode === "simple" ? get().simpleSettings : get().advancedSettings;
-    const merged = { ...current, ...next };
+    const merged = normalizeSettings({ ...current, ...next });
     try {
       validateSettings(merged);
       if (mode === "simple") {
@@ -132,7 +138,7 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
     const current =
       mode === "simple" ? get().simpleSettings : get().advancedSettings;
     const crop = { ...current.crop, ...next };
-    const merged = { ...current, crop };
+    const merged = normalizeSettings({ ...current, crop });
     try {
       validateSettings(merged);
       if (mode === "simple") {
@@ -157,14 +163,15 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
     }
   },
   replaceSettings: (next) => {
-    validateSettings(next);
+    const normalized = normalizeSettings(next);
+    validateSettings(normalized);
     const mode = get().mode;
     if (mode === "simple") {
-      set({ simpleSettings: next });
-      simpleSettingsStorage.write(next);
+      set({ simpleSettings: normalized });
+      simpleSettingsStorage.write(normalized);
     } else {
-      set({ advancedSettings: next });
-      advancedSettingsStorage.write(next);
+      set({ advancedSettings: normalized });
+      advancedSettingsStorage.write(normalized);
     }
   },
   addItems: (sources) => {

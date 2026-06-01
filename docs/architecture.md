@@ -241,7 +241,7 @@ Security and privacy risks:
 - Single artifact: direct browser download unless `generateLog` is enabled.
 - Multiple artifacts: ZIP bundle download.
 - When `generateLog` is enabled, non-individual downloads use ZIP packaging and include `dataset_log.txt`, including single completed-image downloads from the batch controls.
-- When `numberingEnabled` is enabled, log entries are prefixed with `1.`, `2.`, etc.
+- `numberingEnabled` is only valid when `generateLog` is enabled; when active, log entries are prefixed with `1.`, `2.`, etc.
 
 ## Production Cache Model
 
@@ -327,7 +327,7 @@ bun run audit
 bun run build
 ```
 
-Latest known test result: 21 test files and 274 tests passing.
+Latest known test result: 21 test files and 276 tests passing.
 Dependency audit found no vulnerabilities.
 
 Do not claim legal compliance, full accessibility certification, or final deployment security from repository checks alone.

@@ -56,7 +56,7 @@ Last verified on 2026-06-01:
 
 - `bun run lint`: passed.
 - `bun run typecheck`: passed.
-- `bun run test`: passed with 21 test files and 274 tests.
+- `bun run test`: passed with 21 test files and 276 tests.
 - `bun run test:coverage`: passed.
 - `bun run audit`: no vulnerabilities found.
 - `bun run build`: passed.
@@ -368,7 +368,7 @@ When changing binary logic, add tests in the WASM package before broad refactors
 - GIF and BMP input are not part of the current Rust/WASM image engine contract.
 - Resize controls are available in advanced mode only with optional aspect ratio lock derived from queued images. Maximum resize input is 7680 px.
 - Simple and advanced modes have independent settings and queues.
-- Numbering applies to the generated dataset log file content, not to individual downloaded filenames.
+- Numbering is available only when dataset log generation is enabled and applies to the generated dataset log file content, not to individual downloaded filenames.
 - Dataset log generation forces non-individual downloads through ZIP packaging when enabled, including single-image batch downloads, so `dataset_log.txt` can be included.
 - Full WCAG conformance requires manual and automated accessibility testing beyond unit tests.
 - Compliance programs require operational controls outside this source repository.

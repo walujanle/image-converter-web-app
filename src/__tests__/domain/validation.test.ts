@@ -297,6 +297,16 @@ describe("validateSettings", () => {
       validateSettings({ ...valid, maxBatchSize: MAX_BATCH_SIZE + 1 }),
     ).toThrow(ValidationError);
   });
+
+  it("throws when numbering is enabled without generated list file", () => {
+    expect(() =>
+      validateSettings({
+        ...valid,
+        generateLog: false,
+        numberingEnabled: true,
+      }),
+    ).toThrow(ValidationError);
+  });
 });
 
 describe("parsePresetFile", () => {
@@ -437,6 +447,23 @@ describe("parsePreset", () => {
       },
     });
     expect(preset.settings.compressionMode).toBe("lossless");
+  });
+
+  it("disables numbering when an imported preset has list generation disabled", () => {
+    const preset = parsePreset({
+      id: "abc",
+      name: "Test",
+      createdAt: Date.now(),
+      settings: {
+        format: "webp",
+        quality: 0.8,
+        crop: { top: 0, right: 0, bottom: 0, left: 0 },
+        generateLog: false,
+        numberingEnabled: true,
+      },
+    });
+    expect(preset.settings.generateLog).toBe(false);
+    expect(preset.settings.numberingEnabled).toBe(false);
   });
 });
 

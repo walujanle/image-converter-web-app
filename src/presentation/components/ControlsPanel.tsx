@@ -162,6 +162,17 @@ export function ControlsPanel({
     }
   }, [settings.format, settings.compressionMode, onChange]);
 
+  const handleGenerateLogChange = useCallback(
+    (next: boolean) => {
+      onChange(
+        next
+          ? { generateLog: true }
+          : { generateLog: false, numberingEnabled: false },
+      );
+    },
+    [onChange],
+  );
+
   return (
     <div
       className={
@@ -431,11 +442,12 @@ export function ControlsPanel({
           <Toggle
             label="Generate list file"
             checked={settings.generateLog}
-            onChange={(next) => onChange({ generateLog: next })}
+            onChange={handleGenerateLogChange}
           />
           <Toggle
             label="# Numbering"
-            checked={settings.numberingEnabled}
+            checked={settings.generateLog && settings.numberingEnabled}
+            disabled={!settings.generateLog}
             onChange={(next) => onChange({ numberingEnabled: next })}
           />
         </div>

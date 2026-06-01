@@ -18,7 +18,7 @@ The root `CHANGELOG.md` records stable release notes.
 - **License**: `AGPL-3.0-only`.
 - **Runtime model**: Browser-native, local-first image conversion.
 - **Validation baseline**: Last verified with `bun run lint`, `bun run typecheck`, `bun run test`, `bun run test:coverage`, `bun run audit`, and `bun run build` on 2026-06-01.
-- **Test count**: 274 tests across 21 test files.
+- **Test count**: 276 tests across 21 test files.
 - **Dependency audit**: `bun run audit` found no vulnerabilities.
 
 ## Source Of Truth

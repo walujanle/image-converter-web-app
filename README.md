@@ -127,7 +127,7 @@ Full WCAG conformance still requires manual assistive technology testing and aut
 - HEIC/HEIF is input-only; HEIC output encoding is intentionally unavailable in the current Rust/WASM engine.
 - PNG compression optimization is optional.
 - Auto suffix appends resolution and quality info to output filenames when enabled.
-- Numbering applies to the generated dataset log file, not to individual filenames.
+- Numbering is available only when dataset log generation is enabled and applies to the generated dataset log file, not to individual filenames.
 - Dataset log generation forces non-individual downloads through ZIP packaging when enabled, including single-image batch downloads, so `dataset_log.txt` is delivered with the images.
 - Production bundle size is not stated here; run a fresh build when release measurement is required.
 
@@ -137,7 +137,7 @@ Last verified on 2026-06-01:
 
 - `bun run lint`: passed.
 - `bun run typecheck`: passed.
-- `bun run test`: 274 tests passed across 21 test files.
+- `bun run test`: 276 tests passed across 21 test files.
 - `bun run test:coverage`: passed.
 - `bun run audit`: no vulnerabilities found.
 - `bun run build`: passed.

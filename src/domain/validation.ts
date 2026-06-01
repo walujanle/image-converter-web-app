@@ -205,6 +205,9 @@ export function validateSettings(settings: ConverterSettings): void {
   if (typeof settings.numberingEnabled !== "boolean") {
     throw new ValidationError("Invalid numbering setting");
   }
+  if (!settings.generateLog && settings.numberingEnabled) {
+    throw new ValidationError("Numbering requires generate list file");
+  }
   if (
     !Number.isInteger(settings.maxBatchSize) ||
     settings.maxBatchSize < MIN_BATCH_SIZE ||
@@ -273,6 +276,7 @@ function parseSettings(raw: Record<string, unknown>): ConverterSettings {
     bottom: clamp(Number(crop.bottom), 0, 100),
     left: clamp(Number(crop.left), 0, 100),
   };
+  const generateLog = raw.generateLog === true;
   return {
     format: format as ConverterSettings["format"],
     quality: clamp(Number(raw.quality), 0, 1),
@@ -298,8 +302,8 @@ function parseSettings(raw: Record<string, unknown>): ConverterSettings {
     compressionMode: raw.compressionMode === "lossless" ? "lossless" : "lossy",
     pngCompressed: raw.pngCompressed === true,
     autoSuffix: raw.autoSuffix === true,
-    generateLog: raw.generateLog === true,
-    numberingEnabled: raw.numberingEnabled === true,
+    generateLog,
+    numberingEnabled: generateLog && raw.numberingEnabled === true,
     maxBatchSize: clamp(
       Math.round(Number(raw.maxBatchSize) || DEFAULT_BATCH_SIZE),
       MIN_BATCH_SIZE,
