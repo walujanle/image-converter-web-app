@@ -7,7 +7,13 @@ import {
 import type { BatchItem, ConverterSettings, OutputFormat } from "@core/types";
 import { supportsLosslessMode, usesQuality } from "@domain/formats";
 import { clamp } from "@domain/validation";
-import { type ChangeEvent, useCallback, useEffect } from "react";
+import {
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Input } from "./ui/Input";
 import { Select } from "./ui/Select";
 import { Slider } from "./ui/Slider";
@@ -29,6 +35,108 @@ function clampResolution(value: number): number {
 
 function clampBatchSize(value: number): number {
   return Math.min(Math.max(Math.round(value), MIN_BATCH_SIZE), MAX_BATCH_SIZE);
+}
+
+function roundCropValue(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+function formatCropValue(value: number): string {
+  return String(roundCropValue(value));
+}
+
+function parseCropDraft(value: string, max: number): number {
+  const normalized = value.trim().replace(",", ".");
+  if (normalized === "") return 0;
+  const numeric = Number(normalized);
+  if (!Number.isFinite(numeric)) return 0;
+  return roundCropValue(clamp(numeric, 0, max));
+}
+
+function cropLimit(
+  crop: ConverterSettings["crop"],
+  key: keyof ConverterSettings["crop"],
+): number {
+  const opposite =
+    key === "top"
+      ? crop.bottom
+      : key === "bottom"
+        ? crop.top
+        : key === "left"
+          ? crop.right
+          : crop.left;
+  return roundCropValue(Math.max(0, Math.min(99, 99.9 - opposite)));
+}
+
+interface CropPercentInputProps {
+  label: string;
+  value: number;
+  max: number;
+  onCommit: (value: number) => void;
+}
+
+function CropPercentInput({
+  label,
+  value,
+  max,
+  onCommit,
+}: CropPercentInputProps) {
+  const [draft, setDraft] = useState(formatCropValue(value));
+  const [isEditing, setIsEditing] = useState(false);
+  const skipNextCommitRef = useRef(false);
+
+  useEffect(() => {
+    if (!isEditing) {
+      setDraft(formatCropValue(value));
+    }
+  }, [isEditing, value]);
+
+  const commitDraft = useCallback(() => {
+    if (skipNextCommitRef.current) {
+      skipNextCommitRef.current = false;
+      setDraft(formatCropValue(value));
+      setIsEditing(false);
+      return;
+    }
+    const next = parseCropDraft(draft, max);
+    setDraft(formatCropValue(next));
+    setIsEditing(false);
+    onCommit(next);
+  }, [draft, max, onCommit, value]);
+
+  const handleKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLInputElement>) => {
+      if (event.key === "Enter") {
+        event.currentTarget.blur();
+        return;
+      }
+      if (event.key === "Escape") {
+        skipNextCommitRef.current = true;
+        setDraft(formatCropValue(value));
+        setIsEditing(false);
+        event.currentTarget.blur();
+      }
+    },
+    [value],
+  );
+
+  return (
+    <Input
+      label={label}
+      type="text"
+      inputMode="decimal"
+      placeholder="0"
+      title={`Allowed range: 0-${formatCropValue(max)}%`}
+      value={draft}
+      onFocus={(event) => {
+        setIsEditing(true);
+        event.currentTarget.select();
+      }}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commitDraft}
+      onKeyDown={handleKeyDown}
+    />
+  );
 }
 
 export function ControlsPanel({
@@ -53,16 +161,6 @@ export function ControlsPanel({
       onChange({ compressionMode: "lossy" });
     }
   }, [settings.format, settings.compressionMode, onChange]);
-
-  const handleCrop = useCallback(
-    (key: keyof ConverterSettings["crop"]) =>
-      (event: ChangeEvent<HTMLInputElement>) => {
-        const raw = Number(event.target.value);
-        if (!Number.isFinite(raw)) return;
-        onChangeCrop({ [key]: clamp(raw, 0, 99) });
-      },
-    [onChangeCrop],
-  );
 
   return (
     <div
@@ -148,8 +246,8 @@ export function ControlsPanel({
 
         {settings.format === "avif" && settings.keepMetadata && (
           <p className="rounded-2xl bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:bg-amber-950/30 dark:text-amber-300">
-            AVIF metadata support is limited to supported container fields.
-            JPG and PNG keep the broadest metadata coverage.
+            AVIF metadata support is limited to supported container fields. JPG
+            and PNG keep the broadest metadata coverage.
           </p>
         )}
       </section>
@@ -279,41 +377,29 @@ export function ControlsPanel({
         </div>
         {settings.cropEnabled ? (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <Input
+            <CropPercentInput
               label="Top %"
-              type="number"
-              min={0}
-              max={99}
-              step={0.1}
               value={settings.crop.top}
-              onChange={handleCrop("top")}
+              max={cropLimit(settings.crop, "top")}
+              onCommit={(value) => onChangeCrop({ top: value })}
             />
-            <Input
+            <CropPercentInput
               label="Right %"
-              type="number"
-              min={0}
-              max={99}
-              step={0.1}
               value={settings.crop.right}
-              onChange={handleCrop("right")}
+              max={cropLimit(settings.crop, "right")}
+              onCommit={(value) => onChangeCrop({ right: value })}
             />
-            <Input
+            <CropPercentInput
               label="Bottom %"
-              type="number"
-              min={0}
-              max={99}
-              step={0.1}
               value={settings.crop.bottom}
-              onChange={handleCrop("bottom")}
+              max={cropLimit(settings.crop, "bottom")}
+              onCommit={(value) => onChangeCrop({ bottom: value })}
             />
-            <Input
+            <CropPercentInput
               label="Left %"
-              type="number"
-              min={0}
-              max={99}
-              step={0.1}
               value={settings.crop.left}
-              onChange={handleCrop("left")}
+              max={cropLimit(settings.crop, "left")}
+              onCommit={(value) => onChangeCrop({ left: value })}
             />
           </div>
         ) : (

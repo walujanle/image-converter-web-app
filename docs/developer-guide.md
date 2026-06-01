@@ -7,7 +7,7 @@ This guide is for developers and AI assistants continuing Image Converter Web Ap
 ## Quick Context
 
 - **Project**: Image Converter Web App.
-- **Version**: `1.0.1 - Stable Version`.
+- **Version**: `1.0.2 - Stable Version`.
 - **Type**: Browser-native image conversion app.
 - **Runtime**: React + TypeScript + Vite + Web Workers + `@walujanle/image-converter-wasm`.
 - **State**: Zustand.
@@ -344,6 +344,7 @@ When changing binary logic, add tests in the WASM package before broad refactors
 - Avoid duplicate generated summaries.
 - Update `docs/architecture.md` for data flow, layer, security, worker, cache, state, and high-risk changes.
 - Update this guide for continuation context, workflow, or recurring pitfalls.
+- Update root `CHANGELOG.md` for release-facing stable changes.
 - Do not claim exact build size unless a fresh build was explicitly run and the number is recorded.
 - Do not claim legal compliance or accessibility certification from source code alone.
 

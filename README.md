@@ -2,7 +2,7 @@
 
 A browser-native image converter for batch image processing. Files are processed locally in the browser with Web Workers and the `@walujanle/image-converter-wasm` Rust/WebAssembly package. This repository does not include an upload API.
 
-**Current project version**: `1.0.1 - Stable Version`
+**Current project version**: `1.0.2 - Stable Version`
 
 ## What It Does
 
@@ -70,6 +70,7 @@ Detailed documentation lives in `docs/`.
 - **[Documentation Index](./docs/README.md)**: documentation map, status, source-of-truth files, and documentation policy.
 - **[Architecture Guide](./docs/architecture.md)**: layers, data flow, worker model, cache model, validation, metadata, accessibility, and risks.
 - **[Developer and AI Continuation Guide](./docs/developer-guide.md)**: code map, internal API notes, workflows, testing strategy, extension points, and continuation context.
+- **[Changelog](./CHANGELOG.md)**: stable release notes.
 
 ## Architecture Summary
 
@@ -143,7 +144,7 @@ Last verified on 2026-06-01:
 
 ## Stable Status
 
-The source project is ready for `1.0.1` stable from a functional web-app standpoint. Legal compliance certification, full WCAG certification, and production header verification still depend on the final deployment environment and operational controls.
+The source project is ready for `1.0.2` stable from a functional web-app standpoint. Legal compliance certification, full WCAG certification, and production header verification still depend on the final deployment environment and operational controls.
 
 ## License
 

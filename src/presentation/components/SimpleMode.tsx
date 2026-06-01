@@ -68,7 +68,8 @@ export function SimpleMode({
   onRemoveItem,
   onAddItems,
 }: SimpleModeProps) {
-  const { downloadBatch, isZipping, zipProgress } = useBatchDownload();
+  const { downloadAll, downloadBatch, isZipping, zipProgress } =
+    useBatchDownload();
 
   useEffect(() => {
     if (settings.format !== "png" && settings.compressionMode !== "lossy") {
@@ -110,20 +111,24 @@ export function SimpleMode({
   const hasItems = items.length > 0;
   const canConvert = hasItems && !isRunning;
   const allDone = hasItems && items.every((item) => item.status === "done");
-  const hasAnyDone = items.some((item) => item.status === "done");
 
   const doneItems = useMemo(
     () => items.filter((item) => item.status === "done" && item.artifact),
     [items],
   );
+  const hasDownloadableItems = doneItems.length > 0;
 
   const handleClearAll = useCallback(() => {
     items.forEach((item) => onRemoveItem(item.source.id));
   }, [items, onRemoveItem]);
 
-  const handleDownloadAll = useCallback(async () => {
+  const handleDownloadCompleted = useCallback(async () => {
     await downloadBatch(doneItems, settings);
   }, [doneItems, settings, downloadBatch]);
+
+  const handleDownloadFiles = useCallback(() => {
+    downloadAll(doneItems);
+  }, [doneItems, downloadAll]);
 
   return (
     <div className="grid gap-5 lg:grid-cols-2 lg:gap-6 xl:gap-8">
@@ -197,30 +202,65 @@ export function SimpleMode({
         <div className="rounded-3xl border border-white/80 bg-white/90 p-5 shadow-sm shadow-neutral-900/5 backdrop-blur-xl dark:border-white/10 dark:bg-neutral-950 sm:p-6">
           <div className="flex flex-col gap-3">
             {isRunning ? (
-              <Button
-                onClick={onCancel}
-                variant="danger"
-                className="w-full"
-                leading={<StopIcon />}
-              >
-                Cancel
-              </Button>
+              <>
+                <Button
+                  onClick={onCancel}
+                  variant="danger"
+                  className="w-full"
+                  leading={<StopIcon />}
+                >
+                  Cancel
+                </Button>
+                {hasDownloadableItems &&
+                  (doneItems.length > 1 ? (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Button
+                        onClick={handleDownloadFiles}
+                        variant="secondary"
+                        className="w-full"
+                        leading={<DownloadIcon />}
+                      >
+                        Download Files
+                      </Button>
+                      <Button
+                        onClick={handleDownloadCompleted}
+                        variant="secondary"
+                        className="w-full"
+                        disabled={isZipping}
+                        leading={<PackageIcon />}
+                      >
+                        {isZipping
+                          ? `Zipping... ${Math.round(zipProgress * 100)}%`
+                          : "Download ZIP"}
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button
+                      onClick={handleDownloadCompleted}
+                      variant="secondary"
+                      className="w-full"
+                      leading={<DownloadIcon />}
+                    >
+                      Download Completed
+                    </Button>
+                  ))}
+              </>
             ) : allDone ? (
               <>
                 {doneItems.length > 1 ? (
-                  <div className="flex gap-3">
+                  <div className="grid gap-3 sm:grid-cols-2">
                     <Button
-                      onClick={handleDownloadAll}
+                      onClick={handleDownloadFiles}
                       variant="secondary"
-                      className="flex-1"
+                      className="w-full"
                       leading={<DownloadIcon />}
                     >
-                      Download All
+                      Download Files
                     </Button>
                     <Button
-                      onClick={handleDownloadAll}
+                      onClick={handleDownloadCompleted}
                       variant="primary"
-                      className="flex-1"
+                      className="w-full"
                       disabled={isZipping}
                       leading={<PackageIcon />}
                     >
@@ -231,7 +271,7 @@ export function SimpleMode({
                   </div>
                 ) : (
                   <Button
-                    onClick={handleDownloadAll}
+                    onClick={handleDownloadCompleted}
                     variant="primary"
                     className="w-full"
                     leading={<DownloadIcon />}
@@ -261,22 +301,22 @@ export function SimpleMode({
                     ? `${items.length} ${items.length === 1 ? "Image" : "Images"}`
                     : "Images"}
                 </Button>
-                {hasAnyDone && (
+                {hasDownloadableItems && (
                   <>
                     {doneItems.length > 1 ? (
-                      <div className="flex gap-3">
+                      <div className="grid gap-3 sm:grid-cols-2">
                         <Button
-                          onClick={handleDownloadAll}
+                          onClick={handleDownloadFiles}
                           variant="secondary"
-                          className="flex-1"
+                          className="w-full"
                           leading={<DownloadIcon />}
                         >
-                          Download All
+                          Download Files
                         </Button>
                         <Button
-                          onClick={handleDownloadAll}
+                          onClick={handleDownloadCompleted}
                           variant="secondary"
-                          className="flex-1"
+                          className="w-full"
                           disabled={isZipping}
                           leading={<PackageIcon />}
                         >
@@ -287,7 +327,7 @@ export function SimpleMode({
                       </div>
                     ) : (
                       <Button
-                        onClick={handleDownloadAll}
+                        onClick={handleDownloadCompleted}
                         variant="secondary"
                         className="w-full"
                         leading={<DownloadIcon />}

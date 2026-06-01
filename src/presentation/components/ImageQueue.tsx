@@ -1,8 +1,9 @@
 import type { BatchItem, SourceFile } from "@core/types";
+import { downloadBlob } from "@data/download";
 import { useImageDrop } from "@presentation/hooks/useImageDrop";
 import { formatBytes } from "@utils/format";
 import { memo, useCallback, useState } from "react";
-import { TrashIcon, UploadIcon } from "./ui/Icon";
+import { DownloadIcon, TrashIcon, UploadIcon } from "./ui/Icon";
 
 interface QueueItemProps {
   item: BatchItem;
@@ -20,6 +21,13 @@ const QueueItem = memo(function QueueItem({
   onRemove,
 }: QueueItemProps) {
   const progressPercent = Math.round(item.progress * 100);
+  const canDownload = item.status === "done" && Boolean(item.artifact);
+
+  const handleDownload = (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
+    if (!item.artifact) return;
+    downloadBlob(item.artifact.blob, item.artifact.outputName);
+  };
 
   return (
     <div
@@ -32,7 +40,7 @@ const QueueItem = memo(function QueueItem({
           onSelect(item.source.id);
         }
       }}
-      className={`flex items-center justify-between gap-3 rounded-2xl border p-3 text-left transition-colors ${
+      className={`flex flex-col gap-3 rounded-2xl border p-3 text-left transition-colors sm:flex-row sm:items-center sm:justify-between ${
         isSelected
           ? "border-accent bg-accent/10 ring-1 ring-accent dark:bg-accent/15"
           : "border-border/70 bg-white hover:border-accent/30 hover:bg-blue-50/60 dark:border-border-dark dark:bg-neutral-950 dark:hover:border-accent/30 dark:hover:bg-neutral-900"
@@ -99,17 +107,31 @@ const QueueItem = memo(function QueueItem({
           </div>
         )}
       </div>
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onRemove(item.source.id);
-        }}
-        className="shrink-0 rounded-xl p-2 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-red-600 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-red-400"
-        aria-label={`Remove ${item.source.name}`}
-      >
-        <TrashIcon width={16} height={16} />
-      </button>
+      <div className="flex w-full items-center justify-end gap-2 sm:w-auto sm:shrink-0">
+        {canDownload && (
+          <button
+            type="button"
+            onClick={handleDownload}
+            className="inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-green-200 bg-green-50 px-3 text-xs font-semibold text-green-700 transition-colors hover:bg-green-100 focus-visible:ring-2 focus-visible:ring-green-500 sm:flex-none dark:border-green-900/60 dark:bg-green-950/40 dark:text-green-300 dark:hover:bg-green-950/70"
+            aria-label={`Download ${item.artifact?.outputName ?? item.source.name}`}
+            title="Download"
+          >
+            <DownloadIcon width={15} height={15} />
+            Download
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onRemove(item.source.id);
+          }}
+          className="min-h-9 shrink-0 rounded-xl p-2 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-red-600 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-red-400"
+          aria-label={`Remove ${item.source.name}`}
+        >
+          <TrashIcon width={16} height={16} />
+        </button>
+      </div>
     </div>
   );
 });

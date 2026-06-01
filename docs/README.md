@@ -9,10 +9,12 @@ This directory is the documentation hub for Image Converter Web App.
 
 The root `README.md` is the public entry point for setup, features, commands, current limits, and links into this directory.
 
+The root `CHANGELOG.md` records stable release notes.
+
 ## Project Status
 
-- **Version**: `1.0.1 - Stable Version` from `PROJECT_VERSION`.
-- **Package metadata**: `package.json` version is `1.0.1`.
+- **Version**: `1.0.2 - Stable Version` from `PROJECT_VERSION`.
+- **Package metadata**: `package.json` version is `1.0.2`.
 - **License**: `AGPL-3.0-only`.
 - **Runtime model**: Browser-native, local-first image conversion.
 - **Validation baseline**: Last verified with `bun run lint`, `bun run typecheck`, `bun run test`, `bun run test:coverage`, `bun run audit`, and `bun run build` on 2026-06-01.
@@ -31,6 +33,7 @@ The root `README.md` is the public entry point for setup, features, commands, cu
 - **Production asset cache**: generated from `vite.config.ts` and registered by `src/data/appCache.ts`.
 - **WASM engine package**: `@walujanle/image-converter-wasm`.
 - **License text**: root `LICENSE`.
+- **Release notes**: root `CHANGELOG.md`.
 
 ## WASM Package Note
 
