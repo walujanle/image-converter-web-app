@@ -1,8 +1,14 @@
 # Deployment Requirements
 
 This app is a static bundle, but it is not header-agnostic. Two of its headers are
-load-bearing, and `public/_headers` only works on some hosts. This document exists so a
-future deployment does not silently lose them.
+load-bearing, and the `_headers` file only works on some hosts. This document exists so
+a future deployment does not silently lose them.
+
+> **`_headers` is generated, not committed.** It is emitted into `dist/` at build time
+> from `src/build/csp.ts`. There is no `public/_headers` to edit. This is what keeps the
+> deployed policy and the one `bun run preview` applies from drifting apart, and it is
+> what lets the CSP pick up build-time configuration — see "Allowing host-injected
+> scripts" below.
 
 ## The two headers that must be present
 
@@ -17,7 +23,8 @@ The WASM engine runs cross-origin-isolated. The dev and preview servers set thes
 default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'
 ```
 
-Two directives are weaker than the default and are required:
+This is the default. Two directives are weaker than the surrounding policy and are
+required:
 
 - **`'wasm-unsafe-eval'`** — compiling WebAssembly needs it. Without it the engine never
   initializes and every conversion fails. It permits WASM compilation only; it does not
@@ -34,12 +41,78 @@ The policy is verified, not assumed: an end-to-end conversion was run against
 (`PRODUCTION_CSP` in `vite.config.ts`) so a policy change that would break production
 breaks locally first.
 
-> Keep the CSP in `vite.config.ts` and `public/_headers` identical. If you change one,
-> change the other and re-run `bun run preview` with a real conversion.
+> Both the emitted `_headers` and the preview server render this from the same builder,
+> so they cannot disagree. After changing `src/build/csp.ts`, re-run `bun run preview`
+> and convert a real image before trusting the result.
+
+## Allowing host-injected scripts
+
+Some hosting platforms inject their own scripts into the served HTML — analytics,
+monitoring, or optimisation shims — that the app neither ships nor requires. A
+`script-src 'self'` policy blocks them. The app keeps working, because those scripts are
+not part of it, but the browser console fills with violation reports and whatever
+platform feature they power does not run.
+
+Rather than weaken the default for every deployment, extra sources are supplied at build
+time through the `CSP_SCRIPT_ORIGINS` environment variable. Unset, the policy stays at
+its strict default, so a plain `bun run build` always produces the locked-down version.
+
+```bash
+# One origin
+CSP_SCRIPT_ORIGINS=https://example-analytics.com bun run build
+
+# Several, comma or whitespace separated
+CSP_SCRIPT_ORIGINS="https://a.example.com, https://b.example.com" bun run build
+
+# Platforms that also inject an inline loader alongside their external script
+CSP_SCRIPT_ORIGINS="https://example-analytics.com 'unsafe-inline'" bun run build
+```
+
+Set it in your platform's build environment settings, or in a `.env.production` file.
+`.env.example` documents the variable; every other `.env*` file is gitignored.
+
+Three properties are worth knowing, and each is covered by a test in
+`src/__tests__/build/csp.test.ts`:
+
+- **It only widens `script-src`.** `connect-src` stays `'self'` no matter what is passed,
+  so allowing a platform's script can never become permission to upload a user's images
+  somewhere. That directive is what makes "your files are never uploaded" enforceable by
+  the browser rather than merely true by inspection.
+- **An invalid value fails the build.** The value is interpolated into a response header,
+  so a token containing `;` could append directives of its own. Bad input stops the build
+  with the offending token named, instead of emitting a policy nobody intended.
+- **Prefer origins over hashes.** If a platform injects an inline script, `'unsafe-inline'`
+  is the durable option and a hash is not: platforms rotate those, and a hash pinned by
+  hand fails closed months later with no obvious cause. Use a hash only if the platform
+  documents a stable one.
+
+## When a platform overrides these headers
+
+Setting a header in `_headers` does not guarantee it is the one served. Some platforms
+apply their own security headers from a dashboard or zone-level setting, and those take
+precedence over the file. The result is a deployment whose live headers differ from the
+repository's, with nothing in the build to indicate it.
+
+The overriding values are usually still safe, just not the ones configured here — for
+example a shorter `Strict-Transport-Security` max-age, `X-Frame-Options: SAMEORIGIN`
+instead of `DENY`, or a different `Referrer-Policy`. Some platforms additionally attach a
+`Content-Security-Policy-Report-Only` header of their own for monitoring; violations from
+that policy appear in the console alongside real ones but are logged, not enforced. When
+reading console output, check which policy a message names before treating it as a
+failure.
+
+Treat the live response as the source of truth, not the file:
+
+```bash
+curl -sI https://your-host/ | grep -iE 'content-security-policy|x-frame-options|referrer-policy|strict-transport'
+```
+
+If a value differs from the generated `_headers` and you need the stricter one, change it
+in the platform's own settings — the file cannot win that conflict.
 
 ## Host support
 
-| Host | `public/_headers` | What to do |
+| Host | `_headers` support | What to do |
 |---|---|---|
 | Netlify | Yes | Nothing; the file works as-is. |
 | Cloudflare Pages | Yes | Nothing; the file works as-is. |

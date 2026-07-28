@@ -2,7 +2,7 @@
 
 A browser-native image converter for batch image processing. Files are processed locally in the browser with Web Workers and the `@walujanle/image-converter-wasm` Rust/WebAssembly package. This repository does not include an upload API.
 
-**Current project version**: `1.1.1 - Stable Version` (feature-complete; maintained as an archive)
+**Current project version**: `1.1.2 - Stable Version` (feature-complete; maintained as an archive)
 
 ## What It Does
 
@@ -109,8 +109,9 @@ file selection
 
 - Image conversion is local-first in the browser.
 - The repository has no upload API, cookies, or first-party analytics code.
-- Production static headers in `public/_headers` include a Content-Security-Policy, HSTS, Referrer-Policy, Permissions-Policy, nosniff, frame denial, COOP/COEP, and CORP directives.
-- **`public/_headers` uses Netlify/Cloudflare-Pages syntax and is ignored silently by other hosts.** GitHub Pages cannot serve these headers at all. See [Deployment Requirements](./docs/deployment.md) before deploying or migrating hosts.
+- Production static headers are generated into `dist/_headers` at build time and include a Content-Security-Policy, HSTS, Referrer-Policy, Permissions-Policy, nosniff, frame denial, COOP/COEP, and CORP directives.
+- The CSP is strict by default. Where a hosting platform injects its own scripts, extra sources can be allowed at build time through `CSP_SCRIPT_ORIGINS` without weakening the default for other deployments — see `.env.example`.
+- **The `_headers` format is host-specific and is ignored silently by hosts that do not support it.** GitHub Pages cannot serve these headers at all, and some platforms override individual headers with their own settings. See [Deployment Requirements](./docs/deployment.md) before deploying or migrating hosts.
 - File validation checks declared MIME, binary signatures, and ISO BMFF brands where supported.
 - Large or unsafe images may be rejected before conversion.
 - Metadata preservation is opt-in because metadata can include private information such as location, camera, author, or editing history.
@@ -142,8 +143,8 @@ Last verified on 2026-07-28, against `@walujanle/image-converter-wasm` 1.1.0, Ty
 
 - `bun run lint`: passed, on Biome's `recommended` preset.
 - `bun run typecheck`: passed.
-- `bun run test`: 280 tests passed across 20 test files.
-- `bun run test:coverage`: passed, 42.14% statements and 40.54% branches, measured across all of `src/`.
+- `bun run test`: 301 tests passed across 21 test files.
+- `bun run test:coverage`: passed, 42.94% statements and 40.93% branches, measured across all of `src/`.
 - `bun run audit`: no vulnerabilities found.
 - `bun run build`: passed.
 

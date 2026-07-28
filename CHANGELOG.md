@@ -2,6 +2,47 @@
 
 All notable changes to this project will be documented in this file.
 
+# v1.1.2 - 28 July 2026
+
+The 1.1.1 Content-Security-Policy was strict enough to block scripts that a hosting
+platform injects into the page on its own. The app itself was unaffected — it loads no
+third-party scripts, and conversions kept working — but the browser console filled with
+violation reports and whatever platform feature those scripts powered did not run.
+
+## Added
+
+- **`CSP_SCRIPT_ORIGINS`**, a build-time environment variable that appends sources to the
+  policy's `script-src`. Unset, the policy stays exactly as strict as it was, so a plain
+  `bun run build` still produces the locked-down version and no existing deployment
+  changes behaviour. Set, its sources reach both the emitted headers and the preview
+  server. Comma or whitespace separated; accepts origins, bare schemes, and CSP keywords.
+  Documented in `.env.example` and `docs/deployment.md`.
+- A section in `docs/deployment.md` on platforms that override headers set by a static
+  header file. Setting a header there does not guarantee it is the one served: some
+  platforms apply their own from a dashboard and take precedence, and some attach a
+  report-only policy of their own whose console violations are logged rather than
+  enforced. The live response is the source of truth, and there is now a `curl` recipe
+  for checking it.
+
+## Changed
+
+- **The `_headers` file is generated at build time instead of being committed.** It is
+  emitted to `dist/_headers` from `src/build/csp.ts`, which also renders the policy the
+  preview server applies. Previously the two were maintained as separate copies that had
+  to be kept identical by hand; now they cannot drift, and the build-time configuration
+  above reaches both. There is no longer a `public/_headers` to edit.
+
+## Security
+
+- `CSP_SCRIPT_ORIGINS` widens `script-src` only. `connect-src` stays `'self'` regardless
+  of what is passed, so allowing a platform's script can never become permission to send
+  a user's images anywhere. That directive is what makes "your files are never uploaded"
+  enforceable by the browser rather than only true by inspection.
+- An invalid value fails the build with the offending token named. The variable is
+  interpolated into a response header, so a token containing `;` could otherwise append
+  directives of its own; validation is what stops a misconfigured environment from
+  quietly shipping a weaker policy than intended.
+
 # v1.1.1 - 28 July 2026
 
 An audit release ahead of archiving the project. No new features. Two defects that

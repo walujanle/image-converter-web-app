@@ -7,7 +7,7 @@ This guide is for developers and AI assistants continuing Image Converter Web Ap
 ## Quick Context
 
 - **Project**: Image Converter Web App.
-- **Version**: `1.1.1 - Stable Version`.
+- **Version**: `1.1.2 - Stable Version`.
 - **Type**: Browser-native image conversion app.
 - **Runtime**: React + TypeScript + Vite + Web Workers + `@walujanle/image-converter-wasm` 1.1.0.
 - **Toolchain**: Node 24 LTS, TypeScript 6. TypeScript 7 is deliberately not used yet; the 7.x line is still settling and 6.x is the current stable target for this repo.
@@ -58,8 +58,8 @@ Last verified on **2026-07-28** with Node 24.14.0, Bun 1.3.14, TypeScript 6.0.3,
 
 - `bun run lint`: passed, on Biome's `recommended` preset.
 - `bun run typecheck`: passed.
-- `bun run test`: passed with **20 test files and 280 tests**.
-- `bun run test:coverage`: passed — **42.14% statements, 40.54% branches, measured across all of `src/`**.
+- `bun run test`: passed with **21 test files and 301 tests**.
+- `bun run test:coverage`: passed — **42.94% statements, 40.93% branches, measured across all of `src/`**.
 - `bun run audit`: no vulnerabilities found.
 - `bun run build`: passed.
 
@@ -139,6 +139,12 @@ Presentation must preserve accessibility semantics and mode-safe state updates.
 - `wasmOptions.ts`: maps `ConverterSettings` into the `@walujanle/image-converter-wasm` public options shape.
 
 Worker code is high risk. Add focused tests for protocol, warmup, option mapping, cancellation, and error behavior.
+
+### Build
+
+`src/build/`
+
+- `csp.ts`: renders the production Content-Security-Policy and the `_headers` file emitted into `dist/`. Imported by `vite.config.ts`, never by the app, so it must stay free of project aliases and browser APIs. It parses `CSP_SCRIPT_ORIGINS`, which is untrusted build input, and is tested directly in `src/__tests__/build/csp.test.ts`.
 
 ### Utils
 
@@ -314,7 +320,7 @@ Touch points usually include:
 
 - `vite.config.ts`.
 - `src/data/appCache.ts`.
-- `public/_headers`.
+- `src/build/csp.ts`, which renders both the CSP and the generated `_headers`.
 - `docs/architecture.md`.
 
 Risks:

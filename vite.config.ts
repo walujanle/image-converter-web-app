@@ -2,28 +2,35 @@ import { createHash } from "node:crypto";
 import { fileURLToPath, URL } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import topLevelAwait from "vite-plugin-top-level-await";
 import wasm from "vite-plugin-wasm";
+import {
+  buildContentSecurityPolicy,
+  buildHeadersFile,
+  parseScriptOrigins,
+} from "./src/build/csp";
 
 /**
- * Kept byte-identical to the `Content-Security-Policy` line in `public/_headers`.
- * `wasm-unsafe-eval` is required to compile the engine; `unsafe-inline` covers the
- * styles Tailwind injects. Script execution stays restricted to same-origin files.
+ * Emits the static `_headers` file into the build output.
+ *
+ * It is generated rather than kept in `public/` so that it and the preview server cannot
+ * disagree about the policy: both are rendered from the same builder, and the extra
+ * script sources supplied at build time reach both.
  */
-const PRODUCTION_CSP = [
-  "default-src 'self'",
-  "script-src 'self' 'wasm-unsafe-eval'",
-  "worker-src 'self' blob:",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' blob: data:",
-  "font-src 'self'",
-  "connect-src 'self'",
-  "object-src 'none'",
-  "frame-ancestors 'none'",
-  "base-uri 'self'",
-  "form-action 'none'",
-].join("; ");
+function headersPlugin(csp: string): Plugin {
+  return {
+    name: "image-converter-headers",
+    apply: "build",
+    generateBundle() {
+      this.emitFile({
+        type: "asset",
+        fileName: "_headers",
+        source: buildHeadersFile(csp),
+      });
+    },
+  };
+}
 
 function serviceWorkerPlugin(): Plugin {
   return {
@@ -126,58 +133,72 @@ self.addEventListener("fetch", (event) => {
   };
 }
 
-export default defineConfig({
-  server: {
-    headers: {
-      "Cross-Origin-Embedder-Policy": "require-corp",
-      "Cross-Origin-Opener-Policy": "same-origin",
-    },
-  },
+export default defineConfig(({ mode }) => {
   /**
-   * Preview mirrors the production headers in `public/_headers`, including the CSP, so a
-   * policy that would break the real deployment breaks here first. The dev server
-   * deliberately omits the CSP: HMR needs inline script and eval that production does not.
+   * `CSP_SCRIPT_ORIGINS` is read from the shell, CI settings, or a `.env` file. Unset, the
+   * policy stays at its strict default; set, its sources are added to `script-src` and
+   * reach both the emitted `_headers` and the preview server. An invalid value fails the
+   * build rather than shipping a policy nobody intended. See `.env.example`.
    */
-  preview: {
-    headers: {
-      "Content-Security-Policy": PRODUCTION_CSP,
-      "Cross-Origin-Embedder-Policy": "require-corp",
-      "Cross-Origin-Opener-Policy": "same-origin",
+  const env = loadEnv(mode, process.cwd(), "CSP_");
+  const productionCsp = buildContentSecurityPolicy(
+    parseScriptOrigins(env.CSP_SCRIPT_ORIGINS),
+  );
+
+  return {
+    server: {
+      headers: {
+        "Cross-Origin-Embedder-Policy": "require-corp",
+        "Cross-Origin-Opener-Policy": "same-origin",
+      },
     },
-  },
-  optimizeDeps: {
-    exclude: ["@walujanle/image-converter-wasm"],
-  },
-  plugins: [
-    react(),
-    tailwindcss(),
-    wasm(),
-    topLevelAwait(),
-    serviceWorkerPlugin(),
-  ],
-  resolve: {
-    alias: {
-      "@core": fileURLToPath(new URL("./src/core", import.meta.url)),
-      "@domain": fileURLToPath(new URL("./src/domain", import.meta.url)),
-      "@data": fileURLToPath(new URL("./src/data", import.meta.url)),
-      "@presentation": fileURLToPath(
-        new URL("./src/presentation", import.meta.url),
-      ),
-      "@utils": fileURLToPath(new URL("./src/utils", import.meta.url)),
-      "@workers": fileURLToPath(new URL("./src/workers", import.meta.url)),
-      "node:fs/promises": fileURLToPath(
-        new URL("./src/shims/nodeFsPromises.ts", import.meta.url),
-      ),
-      "node:url": fileURLToPath(
-        new URL("./src/shims/nodeUrl.ts", import.meta.url),
-      ),
+    /**
+     * Preview mirrors the generated production headers, including the CSP, so a policy
+     * that would break the real deployment breaks here first. The dev server deliberately
+     * omits the CSP: HMR needs inline script and eval that production does not.
+     */
+    preview: {
+      headers: {
+        "Content-Security-Policy": productionCsp,
+        "Cross-Origin-Embedder-Policy": "require-corp",
+        "Cross-Origin-Opener-Policy": "same-origin",
+      },
     },
-  },
-  worker: {
-    format: "es",
-  },
-  build: {
-    target: "es2022",
-    sourcemap: "hidden",
-  },
+    optimizeDeps: {
+      exclude: ["@walujanle/image-converter-wasm"],
+    },
+    plugins: [
+      react(),
+      tailwindcss(),
+      wasm(),
+      topLevelAwait(),
+      serviceWorkerPlugin(),
+      headersPlugin(productionCsp),
+    ],
+    resolve: {
+      alias: {
+        "@core": fileURLToPath(new URL("./src/core", import.meta.url)),
+        "@domain": fileURLToPath(new URL("./src/domain", import.meta.url)),
+        "@data": fileURLToPath(new URL("./src/data", import.meta.url)),
+        "@presentation": fileURLToPath(
+          new URL("./src/presentation", import.meta.url),
+        ),
+        "@utils": fileURLToPath(new URL("./src/utils", import.meta.url)),
+        "@workers": fileURLToPath(new URL("./src/workers", import.meta.url)),
+        "node:fs/promises": fileURLToPath(
+          new URL("./src/shims/nodeFsPromises.ts", import.meta.url),
+        ),
+        "node:url": fileURLToPath(
+          new URL("./src/shims/nodeUrl.ts", import.meta.url),
+        ),
+      },
+    },
+    worker: {
+      format: "es",
+    },
+    build: {
+      target: "es2022",
+      sourcemap: "hidden",
+    },
+  };
 });

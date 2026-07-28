@@ -280,7 +280,7 @@ Behavior:
 - When a build changes emitted filenames, the cache name changes and old app caches are deleted on activation.
 - `src/data/appCache.ts` registers the service worker only in production and clears same-origin app caches/service workers during development to avoid stale dev behavior.
 - `vite.config.ts` aliases the WASM package's browser-unreachable Node fallback modules to tiny browser shims so the production web bundle does not externalize `node:fs/promises` or `node:url`.
-- `public/_headers` marks `/assets/*` and `/icon/*` as immutable and `service-worker.js` as no-store.
+- The generated `_headers` marks `/assets/*` and `/icon/*` as immutable and `service-worker.js` as no-store.
 
 ## Accessibility Architecture
 
@@ -307,9 +307,10 @@ Runtime security choices:
 - Content validation before conversion.
 - Filename sanitization before downloads.
 - Worker isolation for CPU-heavy work.
-- Production static headers in `public/_headers` define a Content-Security-Policy, HSTS, Referrer-Policy, Permissions-Policy, nosniff, frame denial, COOP/COEP, CORP, and immutable cache directives.
+- Production static headers are rendered by `src/build/csp.ts` and emitted to `dist/_headers` during the build, defining a Content-Security-Policy, HSTS, Referrer-Policy, Permissions-Policy, nosniff, frame denial, COOP/COEP, CORP, and immutable cache directives. Generating them is what keeps the deployed policy and the preview server's from drifting apart.
 - The CSP keeps `script-src 'self'` and needs two relaxations: `'wasm-unsafe-eval'` to compile the engine and `'unsafe-inline'` in `style-src` for Tailwind's injected styles. It is mirrored as `PRODUCTION_CSP` in `vite.config.ts` so `bun run preview` exercises the real policy, and was verified with an end-to-end conversion producing zero violation events.
-- **`public/_headers` is Netlify/Cloudflare-Pages syntax and is ignored silently everywhere else.** On an unsupported host the app ships with no security headers and possibly without the COOP/COEP isolation the engine needs. `docs/deployment.md` carries nginx, Apache, and Caddy equivalents and a post-deploy verification command. Re-check after any host migration.
+- The CSP is strict by default. `script-src` can be widened at build time through `CSP_SCRIPT_ORIGINS` for platforms that inject their own scripts; the variable never widens `connect-src`, and an invalid value fails the build rather than emitting an unintended policy.
+- **The `_headers` format is host-specific and is ignored silently everywhere else.** On an unsupported host the app ships with no security headers and possibly without the COOP/COEP isolation the engine needs. Some platforms also override individual headers from their own settings, so the live response can differ from the generated file. `docs/deployment.md` carries nginx, Apache, and Caddy equivalents and a post-deploy verification command. Re-check after any host migration.
 
 Compliance note:
 
@@ -354,8 +355,8 @@ bun run audit
 bun run build
 ```
 
-Latest verified on 2026-07-28: **20 test files, 280 tests passing**; coverage **42.14%
-statements / 40.54% branches measured across all of `src/`**. Dependency audit found no
+Latest verified on 2026-07-28: **21 test files, 301 tests passing**; coverage **42.94%
+statements / 40.93% branches measured across all of `src/`**. Dependency audit found no
 vulnerabilities.
 
 The coverage figure replaced an earlier 96.57% that measured only the pure layers and
