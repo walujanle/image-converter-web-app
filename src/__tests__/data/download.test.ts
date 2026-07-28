@@ -1,5 +1,5 @@
-import { downloadBlob } from "@data/download";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { downloadBlob } from "@/data/download";
 
 describe("downloadBlob", () => {
   beforeEach(() => {

@@ -3,13 +3,8 @@ import {
   DEFAULT_DECODE_MULTIPLIER,
   MEMORY_LIMITS,
   PEAK_COPY_FACTOR,
-} from "@core/constants";
+} from "@/core/constants";
 
-/**
- * Sniffs the container to pick a decode multiplier. Deliberately reads the same table
- * as `assertMemoryBudget()`, which sees the already-detected MIME instead: two code
- * paths applying the same budget must not be able to disagree about the numbers.
- */
 async function detectFormatMultiplier(file: File): Promise<number> {
   const head = await file.slice(0, 12).arrayBuffer();
   const bytes = new Uint8Array(head);

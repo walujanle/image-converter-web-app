@@ -1,9 +1,9 @@
-import { MAX_CONCURRENCY, MIN_CONCURRENCY } from "@core/constants";
-import type { ConverterSettings } from "@core/types";
-import { clamp } from "@domain/validation";
-import { Input } from "./ui/Input";
-import { Modal } from "./ui/Modal";
-import { Toggle } from "./ui/Toggle";
+import { MAX_CONCURRENCY, MIN_CONCURRENCY } from "@/core/constants";
+import type { ConverterSettings } from "@/core/types";
+import { clamp } from "@/domain/validation";
+import { Input } from "@/presentation/components/ui/Input";
+import { Modal } from "@/presentation/components/ui/Modal";
+import { Toggle } from "@/presentation/components/ui/Toggle";
 
 export interface SettingsModalProps {
   isOpen: boolean;

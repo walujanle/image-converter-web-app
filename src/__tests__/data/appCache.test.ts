@@ -9,7 +9,7 @@ const originalCaches = Object.getOwnPropertyDescriptor(globalThis, "caches");
 async function loadAppCache(dev: boolean) {
   vi.resetModules();
   vi.stubEnv("DEV", dev);
-  return await import("@data/appCache");
+  return await import("@/data/appCache");
 }
 
 function restoreGlobals() {

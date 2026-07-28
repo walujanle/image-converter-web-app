@@ -1,31 +1,31 @@
 import {
-  FORMAT_LABEL,
-  MAX_BATCH_SIZE,
-  MAX_RESIZE_DIMENSION,
-  MIN_BATCH_SIZE,
-  SOCIAL_QUALITY_CEILING,
-  SUPPORTED_OUTPUT_FORMATS,
-} from "@core/constants";
-import type {
-  BatchItem,
-  ConverterSettings,
-  EncodeIntent,
-  OutputFormat,
-} from "@core/types";
-import { supportsLosslessMode, usesQuality } from "@domain/formats";
-import { clamp } from "@domain/validation";
-import {
   type KeyboardEvent,
   useCallback,
   useEffect,
   useRef,
   useState,
 } from "react";
-import { CARD_SURFACE } from "./ui/surface";
-import { Input } from "./ui/Input";
-import { Select } from "./ui/Select";
-import { Slider } from "./ui/Slider";
-import { Toggle } from "./ui/Toggle";
+import {
+  FORMAT_LABEL,
+  MAX_BATCH_SIZE,
+  MAX_RESIZE_DIMENSION,
+  MIN_BATCH_SIZE,
+  SOCIAL_QUALITY_CEILING,
+  SUPPORTED_OUTPUT_FORMATS,
+} from "@/core/constants";
+import type {
+  BatchItem,
+  ConverterSettings,
+  EncodeIntent,
+  OutputFormat,
+} from "@/core/types";
+import { supportsLosslessMode, usesQuality } from "@/domain/formats";
+import { clamp } from "@/domain/validation";
+import { Input } from "@/presentation/components/ui/Input";
+import { Select } from "@/presentation/components/ui/Select";
+import { Slider } from "@/presentation/components/ui/Slider";
+import { CARD_SURFACE } from "@/presentation/components/ui/surface";
+import { Toggle } from "@/presentation/components/ui/Toggle";
 
 export interface ControlsPanelProps {
   settings: ConverterSettings;
@@ -43,7 +43,6 @@ const INTENT_OPTIONS: { value: EncodeIntent; label: string }[] = [
   { value: "Social", label: "Social (Smaller uploads)" },
 ];
 
-/** The Social cap is shown rather than applied silently. */
 function describeIntent(settings: ConverterSettings): string {
   const quality = Math.round(settings.quality * 100);
   switch (settings.intent) {
@@ -82,11 +81,6 @@ function parseCropDraft(value: string, max: number): number {
   return roundCropValue(clamp(numeric, 0, max));
 }
 
-/**
- * The most this edge may be cropped, given how far its opposite edge already is.
- * `validateSettings` rejects a pair summing to 100 or more — that would leave no image —
- * so the pair is held just under it and each single edge just under the whole.
- */
 const MAX_CROP_PAIR_PERCENT = 99.9;
 const MAX_CROP_EDGE_PERCENT = 99;
 

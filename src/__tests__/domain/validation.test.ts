@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SETTINGS,
   MAX_BATCH_SIZE,
@@ -6,8 +7,8 @@ import {
   MEMORY_LIMITS,
   MIN_BATCH_SIZE,
   PRESET_SCHEMA_VERSION,
-} from "@core/constants";
-import { InvalidFileError, ValidationError } from "@core/errors";
+} from "@/core/constants";
+import { InvalidFileError, ValidationError } from "@/core/errors";
 import {
   assertFileSize,
   assertMemoryBudget,
@@ -21,8 +22,7 @@ import {
   validateCropPercent,
   validateImageFile,
   validateSettings,
-} from "@domain/validation";
-import { describe, expect, it } from "vitest";
+} from "@/domain/validation";
 
 describe("clamp", () => {
   it("clamps value to minimum", () => expect(clamp(-5, 0, 100)).toBe(0));
@@ -97,16 +97,15 @@ describe("assertMemoryBudget", () => {
   });
 
   it("rejects a dense format below the absolute ceiling but above its own", () => {
-    // PNG decodes at 12x, so its real limit is two thirds of the JPEG one.
     expect(() => assertMemoryBudget(MAX_FILE_SIZE_BYTES, "image/png")).toThrow(
       InvalidFileError,
     );
   });
 
   it("names the per-format limit rather than the absolute one", () => {
-    expect(() =>
-      assertMemoryBudget(MAX_FILE_SIZE_BYTES, "image/png"),
-    ).toThrow(/7\.1 MB/);
+    expect(() => assertMemoryBudget(MAX_FILE_SIZE_BYTES, "image/png")).toThrow(
+      /7\.1 MB/,
+    );
   });
 
   it("falls back to the default multiplier for an unknown container", () => {
@@ -481,7 +480,6 @@ describe("parsePreset", () => {
         format: "webp",
         quality: 0.8,
         crop: { top: 0, right: 0, bottom: 0, left: 0 },
-        // Omitting optional string/bool fields
       },
     });
     expect(preset.settings.prefix).toBe("");
@@ -595,7 +593,6 @@ describe("additional validation coverage", () => {
   });
 
   it("isCompatibleDeclaredMime handles short-circuits (lines 105-106)", () => {
-    // covers `(declared === "image/heif" || declared === "image/heic") && detected === "image/heic"` short-circuits
     expect(isCompatibleDeclaredMime("image/heic", "image/jpeg")).toBe(false);
     expect(isCompatibleDeclaredMime("image/heif", "image/png")).toBe(false);
   });

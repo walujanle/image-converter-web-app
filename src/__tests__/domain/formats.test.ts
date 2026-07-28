@@ -1,5 +1,5 @@
-import { supportsLosslessMode, usesQuality } from "@domain/formats";
 import { describe, expect, it } from "vitest";
+import { supportsLosslessMode, usesQuality } from "@/domain/formats";
 
 describe("usesQuality", () => {
   it("returns true for jpeg", () => expect(usesQuality("jpeg")).toBe(true));
@@ -18,4 +18,3 @@ describe("supportsLosslessMode", () => {
   it("returns false for png because PNG is already lossless", () =>
     expect(supportsLosslessMode("png")).toBe(false));
 });
-

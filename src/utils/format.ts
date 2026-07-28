@@ -1,3 +1,8 @@
+export function toProgressPercent(progress: number): number {
+  if (!Number.isFinite(progress)) return 0;
+  return Math.round(Math.min(Math.max(progress, 0), 1) * 100);
+}
+
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) return "—";
   if (bytes < 1024) return `${bytes} B`;
@@ -10,4 +15,3 @@ export function formatBytes(bytes: number): string {
   }
   return `${value.toFixed(value >= 10 ? 0 : 1)} ${units[unitIndex]}`;
 }
-

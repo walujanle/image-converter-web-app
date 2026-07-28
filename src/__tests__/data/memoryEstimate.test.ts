@@ -1,5 +1,5 @@
-import { estimateMemoryUsage } from "@data/memoryEstimate";
 import { describe, expect, it } from "vitest";
+import { estimateMemoryUsage } from "@/data/memoryEstimate";
 
 describe("memory estimate", () => {
   describe("estimateMemoryUsage — format multiplier branches", () => {
@@ -66,7 +66,6 @@ describe("memory estimate", () => {
     });
 
     it("evaluates JPEG magic bytes condition correctly even if partial match (line 44)", async () => {
-      // Matches 0xff 0xd8 but not the third byte
       const header = new Uint8Array([0xff, 0xd8, 0x00, 0x00]);
       const file = new File([header.buffer], "almost-jpeg.bin");
       const estimate = await estimateMemoryUsage(file);

@@ -1,4 +1,5 @@
-import { DEFAULT_SETTINGS } from "@core/constants";
+import { describe, expect, it } from "vitest";
+import { DEFAULT_SETTINGS } from "@/core/constants";
 import {
   applyFindReplace,
   buildOutputName,
@@ -6,8 +7,7 @@ import {
   sanitizeFilename,
   sanitizePrefix,
   splitBaseAndExt,
-} from "@domain/naming";
-import { describe, expect, it } from "vitest";
+} from "@/domain/naming";
 
 describe("sanitizeFilename", () => {
   it("returns filename unchanged when already safe", () => {

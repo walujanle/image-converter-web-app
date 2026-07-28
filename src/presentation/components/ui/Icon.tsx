@@ -1,11 +1,4 @@
-/**
- * Every icon here is decorative: `baseProps` sets `aria-hidden` and `focusable={false}`
- * on all of them, and the controls that use them carry their own accessible names. The
- * lint rule cannot see those attributes because they arrive through a spread, so it is
- * disabled for this file rather than satisfied with `<title>` elements that would make
- * screen readers announce the same control twice.
- */
-// biome-ignore-all lint/a11y/noSvgWithoutTitle: decorative icons, see above
+// biome-ignore-all lint/a11y/noSvgWithoutTitle: decorative icons, see docs/architecture.md
 import type { SVGProps } from "react";
 
 type IconProps = SVGProps<SVGSVGElement>;
@@ -98,7 +91,6 @@ export function PackageIcon(props: IconProps) {
   );
 }
 
-
 export function SettingsIcon(props: IconProps) {
   return (
     <svg {...baseProps(props)}>
@@ -116,7 +108,6 @@ export function XIcon(props: IconProps) {
   );
 }
 
-
 export function BookmarkIcon(props: IconProps) {
   return (
     <svg {...baseProps(props)}>
@@ -124,7 +115,6 @@ export function BookmarkIcon(props: IconProps) {
     </svg>
   );
 }
-
 
 export function RefreshIcon(props: IconProps) {
   return (
@@ -134,7 +124,6 @@ export function RefreshIcon(props: IconProps) {
     </svg>
   );
 }
-
 
 export function SlidersIcon(props: IconProps) {
   return (

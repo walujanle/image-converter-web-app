@@ -1,14 +1,7 @@
-import { logger } from "@utils/logger";
+import { logger } from "@/utils/logger";
 
 export interface StorageAdapter<T> {
   read(): T | null;
-  /**
-   * Persists `value`, returning whether it reached storage. Never throws: storage can
-   * be full, disabled by policy, or unavailable in private browsing, and none of those
-   * should take the app down. Losing persistence degrades the session to in-memory
-   * settings, which is the documented behaviour. Callers that genuinely need to know
-   * can check the result; most correctly ignore it.
-   */
   write(value: T): boolean;
   clear(): void;
 }

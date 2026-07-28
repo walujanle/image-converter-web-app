@@ -1,38 +1,29 @@
-import { ConversionError, toErrorMessage } from "@core/errors";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { ConversionError, toErrorMessage } from "@/core/errors";
 import type {
   BatchItem,
   ConvertedArtifact,
   ConverterSettings,
-} from "@core/types";
-import { estimateMemoryUsage } from "@data/memoryEstimate";
-import type { ConvertResult } from "@data/workerClient";
-import { WorkerPool } from "@data/workerPool";
-import { buildOutputName, ensureUniqueName } from "@domain/naming";
-import { assertPixelBudget } from "@domain/validation";
+} from "@/core/types";
+import { estimateMemoryUsage } from "@/data/memoryEstimate";
+import type { ConvertResult } from "@/data/workerClient";
+import { WorkerPool } from "@/data/workerPool";
+import { buildOutputName, ensureUniqueName } from "@/domain/naming";
+import { assertPixelBudget } from "@/domain/validation";
 import {
   isCancellable,
   isStartable,
   useConverterStore,
-} from "@presentation/store/converterStore";
-import { logger } from "@utils/logger";
-import { ConcurrencyQueue } from "@utils/queue";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+} from "@/presentation/store/converterStore";
+import { toProgressPercent } from "@/utils/format";
+import { logger } from "@/utils/logger";
+import { ConcurrencyQueue } from "@/utils/queue";
 
 export interface ActiveBatch {
   token: number;
   ids: Set<string>;
 }
 
-/**
- * The stale-write guard. An async conversion callback may resolve long after the run it
- * belongs to ended — the user cancelled, switched modes, or started a new batch — and
- * writing its result then would resurrect an item the user already moved past.
- *
- * A write is allowed only when a batch is active, the callback carries that batch's
- * token, and the item was part of it. The token is what makes a second `runBatch()`
- * safe: the previous run's in-flight callbacks still hold the old number and are
- * silently dropped.
- */
 export function isActiveWrite(
   active: ActiveBatch | null,
   token: number,
@@ -146,6 +137,7 @@ export function useConverter(): {
             updateActiveItem(token, item.source.id, { status: "cancelled" });
             return;
           }
+          let reportedPercent = 0;
           updateActiveItem(token, item.source.id, {
             status: "processing",
             progress: 0,
@@ -182,6 +174,9 @@ export function useConverter(): {
               originalName: item.source.name,
               signal: controller.signal,
               onProgress: (progress) => {
+                const percent = toProgressPercent(progress);
+                if (percent === reportedPercent) return;
+                reportedPercent = percent;
                 updateActiveItem(token, item.source.id, {
                   progress,
                   status: "processing",
@@ -234,14 +229,6 @@ export function useConverter(): {
     }
   }, [createArtifact, setRunning, updateActiveItem]);
 
-  /**
-   * Cancels the run and marks the work that did not finish.
-   *
-   * `active.ids` is the set captured at batch start, so it still contains items that
-   * completed while the batch ran. Those are skipped: every consumer of a conversion
-   * result gates on `done`, so flipping a finished item to `cancelled` would strand
-   * its artifact, and a later `resetItem()` would discard it outright.
-   */
   const cancelBatch = useCallback(() => {
     const active = activeBatchRef.current;
     abortRef.current?.abort();

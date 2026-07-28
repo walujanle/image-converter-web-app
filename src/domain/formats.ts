@@ -1,4 +1,4 @@
-import type { OutputFormat } from "@core/types";
+import type { OutputFormat } from "@/core/types";
 
 export function usesQuality(format: OutputFormat): boolean {
   return format === "jpeg" || format === "webp" || format === "avif";

@@ -1,7 +1,7 @@
-import type { BatchItem, ConverterSettings } from "@core/types";
-import { downloadBlob } from "@data/download";
-import { artifactsAsZipEntries, createZip, type ZipEntry } from "@data/zip";
 import { useCallback, useState } from "react";
+import type { BatchItem, ConverterSettings } from "@/core/types";
+import { downloadBlob } from "@/data/download";
+import { artifactsAsZipEntries, createZip, type ZipEntry } from "@/data/zip";
 
 export function buildDatasetLog(
   items: BatchItem[],

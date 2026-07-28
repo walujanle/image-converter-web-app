@@ -1,22 +1,22 @@
-import { BatchActions } from "@presentation/components/BatchActions";
-import { ControlsPanel } from "@presentation/components/ControlsPanel";
-import { EngineInstallToast } from "@presentation/components/EngineInstallToast";
-import { ImageQueue } from "@presentation/components/ImageQueue";
-import { PresetManager } from "@presentation/components/PresetManager";
-import { SettingsModal } from "@presentation/components/SettingsModal";
-import { SimpleMode } from "@presentation/components/SimpleMode";
-import { ThemeToggle } from "@presentation/components/ThemeToggle";
+import { useEffect, useMemo, useState } from "react";
+import { BatchActions } from "@/presentation/components/BatchActions";
+import { ControlsPanel } from "@/presentation/components/ControlsPanel";
+import { EngineInstallToast } from "@/presentation/components/EngineInstallToast";
+import { ImageQueue } from "@/presentation/components/ImageQueue";
+import { PresetManager } from "@/presentation/components/PresetManager";
+import { SettingsModal } from "@/presentation/components/SettingsModal";
+import { SimpleMode } from "@/presentation/components/SimpleMode";
+import { ThemeToggle } from "@/presentation/components/ThemeToggle";
 import {
   BookmarkIcon,
   SettingsIcon,
   SlidersIcon,
-} from "@presentation/components/ui/Icon";
-import { Modal } from "@presentation/components/ui/Modal";
-import { useConverter } from "@presentation/hooks/useConverter";
-import { useEngineInstall } from "@presentation/hooks/useEngineInstall";
-import { usePresets } from "@presentation/hooks/usePresets";
-import { useConverterStore } from "@presentation/store/converterStore";
-import { useEffect, useMemo, useState } from "react";
+} from "@/presentation/components/ui/Icon";
+import { Modal } from "@/presentation/components/ui/Modal";
+import { useConverter } from "@/presentation/hooks/useConverter";
+import { useEngineInstall } from "@/presentation/hooks/useEngineInstall";
+import { usePresets } from "@/presentation/hooks/usePresets";
+import { useConverterStore } from "@/presentation/store/converterStore";
 export function HomePage() {
   const mode = useConverterStore((s) => s.mode);
   const simpleSettings = useConverterStore((s) => s.simpleSettings);

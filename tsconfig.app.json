@@ -20,12 +20,7 @@
     "resolveJsonModule": true,
     "types": ["vite/client"],
     "paths": {
-      "@core/*": ["./src/core/*"],
-      "@domain/*": ["./src/domain/*"],
-      "@data/*": ["./src/data/*"],
-      "@presentation/*": ["./src/presentation/*"],
-      "@utils/*": ["./src/utils/*"],
-      "@workers/*": ["./src/workers/*"]
+      "@/*": ["./src/*"]
     }
   },
   "include": ["src"]

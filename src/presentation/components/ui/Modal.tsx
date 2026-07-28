@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useId, useRef } from "react";
-import { XIcon } from "./Icon";
+import { XIcon } from "@/presentation/components/ui/Icon";
 
 export interface ModalProps {
   isOpen: boolean;

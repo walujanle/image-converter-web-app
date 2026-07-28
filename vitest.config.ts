@@ -9,13 +9,6 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],
-      /**
-       * All source, not just the pure layers. Restricting this to core/domain/utils/data
-       * produced a headline number that described the safest third of the app while the
-       * store, the hooks, and the worker bridge went unmeasured — which is exactly where
-       * the defects were found. A lower honest number is worth more than a high one that
-       * excludes the risky code.
-       */
       include: ["src/**"],
       exclude: [
         "src/**/*.d.ts",
@@ -28,14 +21,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@core": fileURLToPath(new URL("./src/core", import.meta.url)),
-      "@domain": fileURLToPath(new URL("./src/domain", import.meta.url)),
-      "@data": fileURLToPath(new URL("./src/data", import.meta.url)),
-      "@presentation": fileURLToPath(
-        new URL("./src/presentation", import.meta.url),
-      ),
-      "@utils": fileURLToPath(new URL("./src/utils", import.meta.url)),
-      "@workers": fileURLToPath(new URL("./src/workers", import.meta.url)),
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
 });

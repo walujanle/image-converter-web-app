@@ -1,11 +1,11 @@
+import { useCallback, useEffect, useState } from "react";
 import {
   applyTheme,
   readThemePreference,
   resolveTheme,
   type ThemePreference,
   writeThemePreference,
-} from "@presentation/theme/initTheme";
-import { useCallback, useEffect, useState } from "react";
+} from "@/presentation/theme/initTheme";
 
 export function useTheme(): {
   preference: ThemePreference;

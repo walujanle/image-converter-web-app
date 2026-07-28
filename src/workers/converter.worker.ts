@@ -1,13 +1,14 @@
 /// <reference lib="webworker" />
-import { FORMAT_MIME } from "@core/constants";
+
+import { convertImageWithInfo, init } from "@walujanle/image-converter-wasm";
+import { FORMAT_MIME } from "@/core/constants";
 import type {
   WorkerConvertRequest,
   WorkerRequest,
   WorkerResponse,
   WorkerWarmupRequest,
-} from "@core/types";
-import { convertImageWithInfo, init } from "@walujanle/image-converter-wasm";
-import { createWasmConvertOptions } from "./wasmOptions";
+} from "@/core/types";
+import { createWasmConvertOptions } from "@/workers/wasmOptions";
 
 declare const self: DedicatedWorkerGlobalScope;
 

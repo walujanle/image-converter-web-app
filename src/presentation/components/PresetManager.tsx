@@ -1,10 +1,10 @@
-import { toErrorMessage } from "@core/errors";
-import type { Preset } from "@core/types";
 import { useRef, useState } from "react";
-import { Button } from "./ui/Button";
-import { CARD_SURFACE } from "./ui/surface";
-import { TrashIcon } from "./ui/Icon";
-import { Input } from "./ui/Input";
+import { toErrorMessage } from "@/core/errors";
+import type { Preset } from "@/core/types";
+import { Button } from "@/presentation/components/ui/Button";
+import { TrashIcon } from "@/presentation/components/ui/Icon";
+import { Input } from "@/presentation/components/ui/Input";
+import { CARD_SURFACE } from "@/presentation/components/ui/surface";
 
 export interface PresetManagerProps {
   presets: Preset[];

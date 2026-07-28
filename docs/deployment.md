@@ -37,9 +37,17 @@ attack this app would actually care about.
 
 The policy is verified, not assumed: an end-to-end conversion was run against
 `bun run preview` with these exact headers applied, completing with zero
-`securitypolicyviolation` events. The preview server carries the same CSP
-(`PRODUCTION_CSP` in `vite.config.ts`) so a policy change that would break production
-breaks locally first.
+`securitypolicyviolation` events. The preview server and the generated `_headers` are
+rendered from the same `buildContentSecurityPolicy()` call in `vite.config.ts`, so a
+policy change that would break production breaks locally first.
+
+`SOURCE_PATTERN` in `src/build/csp.ts` defines what may be added to `script-src` or
+`connect-src` through the build-time variables described below: quoted
+CSP keywords (`'self'`, `'unsafe-inline'`, `'strict-dynamic'`, …), `sha256/384/512-` hashes
+and `nonce-` values, scheme-host forms such as `https://example.com` or
+`*.example.com:8443`, bare schemes such as `https:` or `data:`, and `*`. Everything else
+is rejected, because the value reaches a response header verbatim and a token carrying
+`;` could append directives of its own.
 
 > Both the emitted `_headers` and the preview server render this from the same builder,
 > so they cannot disagree. After changing `src/build/csp.ts`, re-run `bun run preview`
@@ -54,11 +62,16 @@ not part of it, but the browser console fills with violation reports and whateve
 platform feature they power does not run.
 
 Rather than weaken the default for every deployment, extra sources are supplied at build
-time through the `CSP_SCRIPT_ORIGINS` environment variable. Unset, the policy stays at
-its strict default, so a plain `bun run build` always produces the locked-down version.
+time through two environment variables. Both are empty by default, so a plain
+`bun run build` always produces the locked-down policy.
+
+| Variable | Directive | Default |
+|---|---|---|
+| `CSP_SCRIPT_ORIGINS` | `script-src` | `'self' 'wasm-unsafe-eval'` |
+| `CSP_CONNECT_ORIGINS` | `connect-src` | `'self'` |
 
 ```bash
-# One origin
+# One script origin
 CSP_SCRIPT_ORIGINS=https://example-analytics.com bun run build
 
 # Several, comma or whitespace separated
@@ -66,25 +79,41 @@ CSP_SCRIPT_ORIGINS="https://a.example.com, https://b.example.com" bun run build
 
 # Platforms that also inject an inline loader alongside their external script
 CSP_SCRIPT_ORIGINS="https://example-analytics.com 'unsafe-inline'" bun run build
+
+# A script that also sends beacons back to its own domain
+CSP_SCRIPT_ORIGINS=https://example-analytics.com \
+CSP_CONNECT_ORIGINS=https://example-analytics.com bun run build
 ```
 
-Set it in your platform's build environment settings, or in a `.env.production` file.
-`.env.example` documents the variable; every other `.env*` file is gitignored.
+Set them in your platform's build environment settings, or in a `.env.production` file.
+`.env.example` documents both; every other `.env*` file is gitignored.
 
-Three properties are worth knowing, and each is covered by a test in
+Four properties are worth knowing, and each is covered by a test in
 `src/__tests__/build/csp.test.ts`:
 
-- **It only widens `script-src`.** `connect-src` stays `'self'` no matter what is passed,
-  so allowing a platform's script can never become permission to upload a user's images
-  somewhere. That directive is what makes "your files are never uploaded" enforceable by
-  the browser rather than merely true by inspection.
+- **The two lists do not cross.** Script origins widen `script-src` only, connect origins
+  widen `connect-src` only. Allowing a platform's script is never by itself permission to
+  send anything anywhere.
+- **`CSP_CONNECT_ORIGINS` is the one that deserves hesitation.** `connect-src 'self'` is
+  what makes "your files are never uploaded" enforceable by the browser rather than merely
+  true by inspection. This app never needs the variable — it has no upload API and talks to
+  no third party — so set it only for a host-injected script you already allowed above, and
+  list that script's own origin rather than a scheme or wildcard. `CSP_CONNECT_ORIGINS=*`
+  or `https:` removes the guarantee entirely for every visitor.
 - **An invalid value fails the build.** The value is interpolated into a response header,
   so a token containing `;` could append directives of its own. Bad input stops the build
-  with the offending token named, instead of emitting a policy nobody intended.
+  with the offending token and the variable that carried it named, instead of emitting a
+  policy nobody intended.
 - **Prefer origins over hashes.** If a platform injects an inline script, `'unsafe-inline'`
   is the durable option and a hash is not: platforms rotate those, and a hash pinned by
   hand fails closed months later with no obvious cause. Use a hash only if the platform
   documents a stable one.
+
+After setting either variable, confirm what actually shipped:
+
+```bash
+grep -i 'content-security-policy' dist/_headers
+```
 
 ## When a platform overrides these headers
 

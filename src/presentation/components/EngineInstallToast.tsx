@@ -1,5 +1,5 @@
-import type { EngineInstallState } from "@presentation/hooks/useEngineInstall";
-import { PackageIcon } from "./ui/Icon";
+import { PackageIcon } from "@/presentation/components/ui/Icon";
+import type { EngineInstallState } from "@/presentation/hooks/useEngineInstall";
 
 export interface EngineInstallToastProps {
   state: EngineInstallState;

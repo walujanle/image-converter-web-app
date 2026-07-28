@@ -1,18 +1,15 @@
-import type { BatchItem, ConverterSettings } from "@core/types";
-import { useBatchDownload } from "@presentation/hooks/useBatchDownload";
-import {
-  isResettable,
-  isStartable,
-} from "@presentation/store/converterStore";
-import { Button } from "./ui/Button";
-import { CARD_SURFACE } from "./ui/surface";
+import type { BatchItem, ConverterSettings } from "@/core/types";
+import { Button } from "@/presentation/components/ui/Button";
 import {
   DownloadIcon,
   PackageIcon,
   PlayIcon,
   RefreshIcon,
   StopIcon,
-} from "./ui/Icon";
+} from "@/presentation/components/ui/Icon";
+import { CARD_SURFACE } from "@/presentation/components/ui/surface";
+import { useBatchDownload } from "@/presentation/hooks/useBatchDownload";
+import { isResettable, isStartable } from "@/presentation/store/converterStore";
 
 export interface BatchActionsProps {
   items: BatchItem[];

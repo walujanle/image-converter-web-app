@@ -17,6 +17,11 @@ violation reports and whatever platform feature those scripts powered did not ru
   changes behaviour. Set, its sources reach both the emitted headers and the preview
   server. Comma or whitespace separated; accepts origins, bare schemes, and CSP keywords.
   Documented in `.env.example` and `docs/deployment.md`.
+- **`CSP_CONNECT_ORIGINS`**, the same mechanism for `connect-src`, for host-injected
+  scripts that send beacons to their own domain. It shares the script variable's validator
+  and defaults to empty, so `connect-src` stays `'self'` unless a deployment sets it. The
+  two lists cannot reach each other's directive, and an invalid value in either fails the
+  build naming the variable that carried it.
 - A section in `docs/deployment.md` on platforms that override headers set by a static
   header file. Setting a header there does not guarantee it is the one served: some
   platforms apply their own from a dashboard and take precedence, and some attach a
@@ -31,13 +36,58 @@ violation reports and whatever platform feature those scripts powered did not ru
   preview server applies. Previously the two were maintained as separate copies that had
   to be kept identical by hand; now they cannot drift, and the build-time configuration
   above reaches both. There is no longer a `public/_headers` to edit.
+- **Every import inside `src/` now goes through the `@/` alias**, which resolves to
+  `src/`. The six per-layer aliases (`@core`, `@data`, `@domain`, `@presentation`,
+  `@utils`, `@workers`) and the remaining relative imports are gone, so a path reads the
+  same from any file. Two places keep a relative path because they cannot use the alias:
+  `vite.config.ts`, which is loaded before its own `resolve.alias` exists, and the
+  `new URL(...)` worker constructor in `src/data/workerClient.ts`, which Vite resolves
+  statically. Both are documented in `docs/developer-guide.md`.
+- **Explanatory comments were removed from the source and the reasoning moved into the
+  docs.** `docs/architecture.md` gained the cross-cutting invariants — the stale-write
+  guard, the cancel path's treatment of finished items, the warmup timeout ordering, the
+  decorative-icon and drop-target accessibility decisions — and `docs/developer-guide.md`
+  gained a "Module Notes" section for per-file decisions. What stays in the source is only
+  what the tooling reads: `biome-ignore` suppressions, `v8 ignore` directives, triple-slash
+  references, and one comment naming the forms the CSP source regex accepts. No behaviour
+  changed.
+- `.env.example` was cut to the facts about `CSP_SCRIPT_ORIGINS` — default, when to set
+  it, format, one example — with the background left in `docs/deployment.md`.
+- Formatting and import order are now consistent repo-wide under `biome check`, which
+  covers the formatter and import sorting that `bun run lint` alone does not.
+
+## Performance
+
+Both items below were identified during the 1.1.1 audit and deferred. They are fixed here
+because the project is being archived, and an archive should not carry known avoidable
+work. Neither changes what the UI displays.
+
+- **Conversion progress no longer writes state on every engine callback.** The engine
+  reports progress at its own rate; the queue renders whole percents. Each item now skips
+  any callback that rounds to the percent it last reported, so writes are bounded by 100
+  per image rather than by the callback rate. The rounding helper is shared with the
+  component that renders it, so a skipped write cannot hide a visible change.
+- **`updateItem()` no longer copies the queue for a write that changes nothing.** It
+  returns early when the id is not queued, or when every field in the patch already holds
+  that value. Previously an unknown id still allocated a new array and re-rendered the
+  queue.
+- **Dimension decoding when images are added is bounded-parallel instead of serial.**
+  `refreshOriginalDimensions()` ran one full-file read after another, so adding a folder of
+  images waited through every file in turn. It now runs through the existing
+  `ConcurrencyQueue` at `DIMENSION_DECODE_CONCURRENCY` (4) — parallel enough to matter,
+  bounded so that decoding cannot hold every queued file in memory at once.
 
 ## Security
 
-- `CSP_SCRIPT_ORIGINS` widens `script-src` only. `connect-src` stays `'self'` regardless
-  of what is passed, so allowing a platform's script can never become permission to send
-  a user's images anywhere. That directive is what makes "your files are never uploaded"
-  enforceable by the browser rather than only true by inspection.
+- `CSP_SCRIPT_ORIGINS` widens `script-src` only, so allowing a platform's script is never
+  by itself permission to send a user's images anywhere.
+- `connect-src` can now be widened, but only by `CSP_CONNECT_ORIGINS` and only when a
+  deployment sets it deliberately. That directive is what makes "your files are never
+  uploaded" enforceable by the browser rather than only true by inspection, and this app
+  never needs it: there is no upload API and no third-party endpoint. Setting it to a
+  wildcard or a bare scheme gives up the guarantee for every visitor. `docs/deployment.md`
+  states the tradeoff and recommends listing the injected script's own origin and nothing
+  else.
 - An invalid value fails the build with the offending token named. The variable is
   interpolated into a response header, so a token containing `;` could otherwise append
   directives of its own; validation is what stops a misconfigured environment from

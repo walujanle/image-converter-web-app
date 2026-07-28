@@ -1,5 +1,5 @@
-import { installAppCache } from "@data/appCache";
 import { useEffect, useState } from "react";
+import { installAppCache } from "@/data/appCache";
 
 export type EngineInstallPhase = "warming" | "ready" | "cached" | "failed";
 
@@ -13,11 +13,6 @@ export interface EngineInstallState {
 const READY_HIDE_DELAY_MS = 5_000;
 const FAILED_HIDE_DELAY_MS = 8_000;
 
-/**
- * Deliberately longer than `WORKER_WARMUP_TIMEOUT_MS` in `workerClient`, so the worker
- * gets to time out and restart on its own terms before the UI gives up on it. If these
- * ever cross, the toast reports failure while a healthy restart is still in progress.
- */
 const WARMUP_TIMEOUT_MS = 15_000;
 const CACHE_TIMEOUT_MS = 15_000;
 

@@ -1,7 +1,7 @@
-import { DEFAULT_SETTINGS } from "@core/constants";
-import { ConversionError } from "@core/errors";
-import { ConverterWorker } from "@data/workerClient";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_SETTINGS } from "@/core/constants";
+import { ConversionError } from "@/core/errors";
+import { ConverterWorker } from "@/data/workerClient";
 
 describe("ConverterWorker", () => {
   let workerMock: {

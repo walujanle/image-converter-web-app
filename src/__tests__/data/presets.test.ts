@@ -1,17 +1,17 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   DEFAULT_SETTINGS,
   MAX_PRESET_IMPORT_SIZE_BYTES,
   PRESET_SCHEMA_VERSION,
-} from "@core/constants";
-import { ValidationError } from "@core/errors";
-import type { Preset } from "@core/types";
+} from "@/core/constants";
+import { ValidationError } from "@/core/errors";
+import type { Preset } from "@/core/types";
 import {
   exportPresetsToBlob,
   importPresetsFromFile,
   loadPresets,
   savePresets,
-} from "@data/presets";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+} from "@/data/presets";
 
 const makePreset = (id = "id-1", name = "Test Preset"): Preset => ({
   id,

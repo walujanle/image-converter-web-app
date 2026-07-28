@@ -1,4 +1,4 @@
-import type { ConvertedArtifact } from "@core/types";
+import type { ConvertedArtifact } from "@/core/types";
 
 export interface ZipEntry {
   name: string;

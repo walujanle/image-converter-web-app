@@ -1,11 +1,11 @@
-import { DEFAULT_SETTINGS } from "@core/constants";
-import type { BatchItem, ConvertedArtifact } from "@core/types";
-import { artifactsAsZipEntries, createZip } from "@data/zip";
+import { describe, expect, it, vi } from "vitest";
+import { DEFAULT_SETTINGS } from "@/core/constants";
+import type { BatchItem, ConvertedArtifact } from "@/core/types";
+import { artifactsAsZipEntries, createZip } from "@/data/zip";
 import {
   createDownloadZipEntries,
   shouldUseZipDownload,
-} from "@presentation/hooks/useBatchDownload";
-import { describe, expect, it, vi } from "vitest";
+} from "@/presentation/hooks/useBatchDownload";
 
 describe("createZip", () => {
   it("creates a zip file from entries and reports progress", async () => {

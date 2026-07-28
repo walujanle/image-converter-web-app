@@ -1,22 +1,19 @@
-import type { BatchItem, ConverterSettings, OutputFormat } from "@core/types";
-import { useBatchDownload } from "@presentation/hooks/useBatchDownload";
-import {
-  isResettable,
-  isStartable,
-} from "@presentation/store/converterStore";
 import { useCallback, useEffect, useMemo } from "react";
-import { ImageQueue } from "./ImageQueue";
-import { Button } from "./ui/Button";
-import { CARD_SURFACE } from "./ui/surface";
+import type { BatchItem, ConverterSettings, OutputFormat } from "@/core/types";
+import { ImageQueue } from "@/presentation/components/ImageQueue";
+import { Button } from "@/presentation/components/ui/Button";
 import {
   DownloadIcon,
   PackageIcon,
   PlayIcon,
   RefreshIcon,
   StopIcon,
-} from "./ui/Icon";
-import { Select } from "./ui/Select";
-import { Toggle } from "./ui/Toggle";
+} from "@/presentation/components/ui/Icon";
+import { Select } from "@/presentation/components/ui/Select";
+import { CARD_SURFACE } from "@/presentation/components/ui/surface";
+import { Toggle } from "@/presentation/components/ui/Toggle";
+import { useBatchDownload } from "@/presentation/hooks/useBatchDownload";
+import { isResettable, isStartable } from "@/presentation/store/converterStore";
 
 interface SimpleModeProps {
   settings: ConverterSettings;
@@ -28,7 +25,7 @@ interface SimpleModeProps {
   onRemoveItem: (id: string) => void;
   onResetItem: (id: string) => void;
   onResetFinished: () => void;
-  onAddItems: (sources: import("@core/types").SourceFile[]) => void;
+  onAddItems: (sources: import("@/core/types").SourceFile[]) => void;
 }
 
 type QualityLevel = "low" | "medium" | "high" | "ultra";
@@ -40,12 +37,6 @@ const QUALITY_STEPS: Record<QualityLevel, number> = {
   ultra: 1.0,
 };
 
-/**
- * PNG encodes losslessly, so the Quality panel is not rendered for it and its quality is
- * pinned to the top of the scale rather than left wherever the previous format put it.
- * Every lossy format shares one scale — they were spelled out as separate identical
- * tables before, which read like a per-format decision that was never actually made.
- */
 function qualityFor(format: OutputFormat, level: QualityLevel): number {
   return format === "png" ? QUALITY_STEPS.ultra : QUALITY_STEPS[level];
 }
@@ -197,10 +188,6 @@ export function SimpleMode({
     );
   };
 
-  /**
-   * Returns finished images to the queue so the same files can be converted again at a
-   * different format or quality, instead of being removed and dropped back in.
-   */
   const convertAgainButton =
     resettableCount > 0 ? (
       <Button

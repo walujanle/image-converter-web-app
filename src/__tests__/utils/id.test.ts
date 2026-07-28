@@ -1,5 +1,5 @@
-import { generateId } from "@utils/id";
 import { describe, expect, it } from "vitest";
+import { generateId } from "@/utils/id";
 
 describe("generateId", () => {
   it("returns a non-empty string", () => {

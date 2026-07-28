@@ -14,14 +14,14 @@ import {
   PEAK_COPY_FACTOR,
   PRESET_SCHEMA_VERSION,
   SUPPORTED_OUTPUT_FORMATS,
-} from "@core/constants";
-import { InvalidFileError, ValidationError } from "@core/errors";
+} from "@/core/constants";
+import { InvalidFileError, ValidationError } from "@/core/errors";
 import type {
   ConverterSettings,
   CropPercent,
   Preset,
   PresetFile,
-} from "@core/types";
+} from "@/core/types";
 
 export function clamp(value: number, min: number, max: number): number {
   if (Number.isNaN(value)) return min;
@@ -43,15 +43,6 @@ export function assertFileSize(file: File): void {
   }
 }
 
-/**
- * Applies the peak-memory model at add time, so a file the engine cannot hold is
- * refused with its real reason instead of being queued and failing later once a
- * worker picks it up. `detectedMime` comes from the magic-byte pass, so the
- * multiplier reflects the real container rather than a declared type.
- *
- * `useConverter` re-checks before conversion; that remains the guarantee. This is
- * the early exit that makes the queue honest about what it accepted.
- */
 export function assertMemoryBudget(
   sizeBytes: number,
   detectedMime: string | null,
@@ -62,7 +53,8 @@ export function assertMemoryBudget(
   const estimatedPeak = sizeBytes * multiplier * PEAK_COPY_FACTOR;
   if (estimatedPeak >= MEMORY_LIMITS.MAX_SAFE_ARRAY_BUFFER_SIZE) {
     const limit = Math.floor(
-      MEMORY_LIMITS.MAX_SAFE_ARRAY_BUFFER_SIZE / (multiplier * PEAK_COPY_FACTOR),
+      MEMORY_LIMITS.MAX_SAFE_ARRAY_BUFFER_SIZE /
+        (multiplier * PEAK_COPY_FACTOR),
     );
     throw new InvalidFileError(
       `File is ${toMegabytes(sizeBytes)}; this format decodes to more memory than the browser engine can hold, so the limit for it is ${toMegabytes(limit)}`,
@@ -168,11 +160,6 @@ export async function validateImageFile(file: File): Promise<void> {
   throw new InvalidFileError(`Unsupported file type: ${declared || "unknown"}`);
 }
 
-/**
- * Mirrors the engine's pixel budget so an oversized image is reported per file, before
- * bytes are read and a worker is occupied. The engine enforces the same limit; this is
- * an early exit, not the guarantee.
- */
 export function assertPixelBudget(width: number, height: number): void {
   if (!Number.isFinite(width) || !Number.isFinite(height)) return;
   if (width <= 0 || height <= 0) return;

@@ -1,6 +1,6 @@
-import { useTheme } from "@presentation/hooks/useTheme";
-import { Button } from "./ui/Button";
-import { MoonIcon, SunIcon } from "./ui/Icon";
+import { Button } from "@/presentation/components/ui/Button";
+import { MoonIcon, SunIcon } from "@/presentation/components/ui/Icon";
+import { useTheme } from "@/presentation/hooks/useTheme";
 
 export function ThemeToggle() {
   const { resolved, toggle } = useTheme();

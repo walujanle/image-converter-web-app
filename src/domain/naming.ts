@@ -1,11 +1,6 @@
-/**
- * `INVALID_CHARS` matches control characters on purpose: stripping them is what makes a
- * filename safe to hand to a download anchor, so the rule that warns about them is
- * disabled for this file.
- */
-// biome-ignore-all lint/suspicious/noControlCharactersInRegex: filename sanitization
-import { FORMAT_EXTENSION, MAX_FILENAME_LENGTH } from "@core/constants";
-import type { ConverterSettings, OutputFormat } from "@core/types";
+// biome-ignore-all lint/suspicious/noControlCharactersInRegex: control characters are stripped on purpose, see docs/developer-guide.md
+import { FORMAT_EXTENSION, MAX_FILENAME_LENGTH } from "@/core/constants";
+import type { ConverterSettings, OutputFormat } from "@/core/types";
 
 const INVALID_CHARS = /[\u0000-\u001f\u007f<>:"/\\|?*]+/g;
 

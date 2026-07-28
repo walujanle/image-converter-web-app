@@ -1,10 +1,11 @@
+import { describe, expect, it } from "vitest";
 import {
   buildContentSecurityPolicy,
   buildHeadersFile,
   CspConfigError,
+  parseConnectOrigins,
   parseScriptOrigins,
-} from "../../build/csp";
-import { describe, expect, it } from "vitest";
+} from "@/build/csp";
 
 describe("parseScriptOrigins", () => {
   it("returns nothing when the variable is unset or blank", () => {
@@ -21,9 +22,15 @@ describe("parseScriptOrigins", () => {
 
   it("splits on commas, whitespace, and both together", () => {
     const expected = ["https://a.example.com", "https://b.example.com"];
-    expect(parseScriptOrigins("https://a.example.com,https://b.example.com")).toEqual(expected);
-    expect(parseScriptOrigins("https://a.example.com https://b.example.com")).toEqual(expected);
-    expect(parseScriptOrigins("https://a.example.com , https://b.example.com")).toEqual(expected);
+    expect(
+      parseScriptOrigins("https://a.example.com,https://b.example.com"),
+    ).toEqual(expected);
+    expect(
+      parseScriptOrigins("https://a.example.com https://b.example.com"),
+    ).toEqual(expected);
+    expect(
+      parseScriptOrigins("https://a.example.com , https://b.example.com"),
+    ).toEqual(expected);
   });
 
   it("accepts subdomain wildcards, ports, and bare schemes", () => {
@@ -36,7 +43,9 @@ describe("parseScriptOrigins", () => {
 
   it("accepts the CSP keywords a host loader may require", () => {
     expect(parseScriptOrigins("'unsafe-inline'")).toEqual(["'unsafe-inline'"]);
-    expect(parseScriptOrigins("'strict-dynamic'")).toEqual(["'strict-dynamic'"]);
+    expect(parseScriptOrigins("'strict-dynamic'")).toEqual([
+      "'strict-dynamic'",
+    ]);
     expect(parseScriptOrigins("'sha256-abc123+/='")).toEqual([
       "'sha256-abc123+/='",
     ]);
@@ -52,11 +61,6 @@ describe("parseScriptOrigins", () => {
     expect(parseScriptOrigins("'self' 'wasm-unsafe-eval'")).toEqual([]);
   });
 
-  /**
-   * The value is interpolated into a response header, so a token carrying a semicolon
-   * could append directives of its own. This is the case that makes validation
-   * load-bearing rather than cosmetic.
-   */
   it("rejects a token that would inject another directive", () => {
     expect(() =>
       parseScriptOrigins("https://example.com;connect-src *"),
@@ -64,9 +68,9 @@ describe("parseScriptOrigins", () => {
   });
 
   it("rejects a token that would terminate the header", () => {
-    expect(() => parseScriptOrigins("https://example.com\r\nX-Evil: 1")).toThrow(
-      CspConfigError,
-    );
+    expect(() =>
+      parseScriptOrigins("https://example.com\r\nX-Evil: 1"),
+    ).toThrow(CspConfigError);
   });
 
   it("rejects unquoted keywords, which CSP would ignore silently", () => {
@@ -86,6 +90,37 @@ describe("parseScriptOrigins", () => {
   });
 });
 
+describe("parseConnectOrigins", () => {
+  it("returns nothing when the variable is unset or blank", () => {
+    expect(parseConnectOrigins(undefined)).toEqual([]);
+    expect(parseConnectOrigins("")).toEqual([]);
+    expect(parseConnectOrigins("   ")).toEqual([]);
+  });
+
+  it("accepts origins and collapses duplicates", () => {
+    expect(
+      parseConnectOrigins(
+        "https://beacon.example.com, https://beacon.example.com",
+      ),
+    ).toEqual(["https://beacon.example.com"]);
+  });
+
+  it("drops the source the base policy already grants", () => {
+    expect(parseConnectOrigins("'self'")).toEqual([]);
+  });
+
+  it("applies the same validation as the script list", () => {
+    expect(() => parseConnectOrigins("https://example.com;img-src *")).toThrow(
+      CspConfigError,
+    );
+  });
+
+  it("names its own variable in the error, not the script one", () => {
+    expect(() => parseConnectOrigins("!!bad!!")).toThrow(/CSP_CONNECT_ORIGINS/);
+    expect(() => parseScriptOrigins("!!bad!!")).toThrow(/CSP_SCRIPT_ORIGINS/);
+  });
+});
+
 describe("buildContentSecurityPolicy", () => {
   it("defaults to a script-src of self plus the wasm compile permission", () => {
     expect(buildContentSecurityPolicy()).toContain(
@@ -93,31 +128,62 @@ describe("buildContentSecurityPolicy", () => {
     );
   });
 
+  it("defaults to a connect-src of self", () => {
+    expect(buildContentSecurityPolicy()).toContain("connect-src 'self'");
+  });
+
   it("appends extra sources to script-src in order", () => {
-    const csp = buildContentSecurityPolicy([
-      "https://a.example.com",
-      "'unsafe-inline'",
-    ]);
+    const csp = buildContentSecurityPolicy({
+      scriptOrigins: ["https://a.example.com", "'unsafe-inline'"],
+    });
     expect(csp).toContain(
       "script-src 'self' 'wasm-unsafe-eval' https://a.example.com 'unsafe-inline'",
     );
   });
 
-  /**
-   * The extension point is for scripts only. `connect-src` is what makes "your files are
-   * never uploaded" enforceable, so widening it must never be a side effect of allowing a
-   * host's analytics script.
-   */
-  it("never widens connect-src when script sources are added", () => {
-    const csp = buildContentSecurityPolicy(["https://a.example.com"]);
-    expect(csp).toContain("connect-src 'self'");
+  it("appends extra sources to connect-src in order", () => {
+    const csp = buildContentSecurityPolicy({
+      connectOrigins: ["https://a.example.com", "https://b.example.com"],
+    });
+    expect(csp).toContain(
+      "connect-src 'self' https://a.example.com https://b.example.com",
+    );
+  });
+
+  it("never widens connect-src when only script sources are added", () => {
+    const csp = buildContentSecurityPolicy({
+      scriptOrigins: ["https://a.example.com"],
+    });
+    expect(csp).toContain("connect-src 'self';");
     expect(csp).not.toContain("connect-src 'self' https://a.example.com");
+  });
+
+  it("never widens script-src when only connect sources are added", () => {
+    const csp = buildContentSecurityPolicy({
+      connectOrigins: ["https://a.example.com"],
+    });
+    expect(csp).toContain("script-src 'self' 'wasm-unsafe-eval';");
+    expect(csp).not.toContain("'wasm-unsafe-eval' https://a.example.com");
+  });
+
+  it("keeps each list in its own directive when both are set", () => {
+    const csp = buildContentSecurityPolicy({
+      scriptOrigins: ["https://script.example.com"],
+      connectOrigins: ["https://beacon.example.com"],
+    });
+    expect(csp).toContain(
+      "script-src 'self' 'wasm-unsafe-eval' https://script.example.com;",
+    );
+    expect(csp).toContain("connect-src 'self' https://beacon.example.com;");
   });
 
   it("keeps the remaining directives fixed regardless of extra sources", () => {
     for (const csp of [
       buildContentSecurityPolicy(),
-      buildContentSecurityPolicy(["https://a.example.com"]),
+      buildContentSecurityPolicy({
+        scriptOrigins: ["https://a.example.com"],
+        connectOrigins: ["https://b.example.com"],
+      }),
     ]) {
       expect(csp).toContain("object-src 'none'");
       expect(csp).toContain("frame-ancestors 'none'");
@@ -136,10 +202,10 @@ describe("buildContentSecurityPolicy", () => {
 
 describe("buildHeadersFile", () => {
   it("embeds the policy it is given", () => {
-    const csp = buildContentSecurityPolicy(["https://a.example.com"]);
-    expect(buildHeadersFile(csp)).toContain(
-      `Content-Security-Policy: ${csp}`,
-    );
+    const csp = buildContentSecurityPolicy({
+      scriptOrigins: ["https://a.example.com"],
+    });
+    expect(buildHeadersFile(csp)).toContain(`Content-Security-Policy: ${csp}`);
   });
 
   it("carries the isolation headers the engine depends on", () => {

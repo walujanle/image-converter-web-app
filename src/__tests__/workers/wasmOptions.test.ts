@@ -1,9 +1,9 @@
-import { DEFAULT_SETTINGS } from "@core/constants";
+import { describe, expect, it } from "vitest";
+import { DEFAULT_SETTINGS } from "@/core/constants";
 import {
   createWasmConvertOptions,
   mapToWasmFormat,
-} from "@workers/wasmOptions";
-import { describe, expect, it } from "vitest";
+} from "@/workers/wasmOptions";
 
 describe("mapToWasmFormat", () => {
   it("maps web app formats to the WASM package enum names", () => {
@@ -72,7 +72,6 @@ describe("createWasmConvertOptions", () => {
   });
 
   it("sends the raw quality and lets the engine apply the Social cap", () => {
-    // The cap lives in one place — the engine — so the UI never has to re-derive it.
     const options = createWasmConvertOptions({
       ...DEFAULT_SETTINGS,
       quality: 1,

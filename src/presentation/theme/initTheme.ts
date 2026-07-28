@@ -1,4 +1,4 @@
-import { THEME_STORAGE_KEY } from "@core/constants";
+import { THEME_STORAGE_KEY } from "@/core/constants";
 
 export type ThemePreference = "light" | "dark" | "system";
 

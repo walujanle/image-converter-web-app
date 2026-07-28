@@ -1,18 +1,20 @@
+import { create } from "zustand";
 import {
   ADVANCED_SETTINGS_STORAGE_KEY,
   DEFAULT_SETTINGS,
+  DIMENSION_DECODE_CONCURRENCY,
   SIMPLE_SETTINGS_STORAGE_KEY,
-} from "@core/constants";
+} from "@/core/constants";
 import type {
   BatchItem,
   ConverterSettings,
   CropPercent,
   SourceFile,
-} from "@core/types";
-import { createJsonStorage } from "@data/storage";
-import { validateSettings } from "@domain/validation";
-import { decodeImageDimensions } from "@utils/imageDimensions";
-import { create } from "zustand";
+} from "@/core/types";
+import { createJsonStorage } from "@/data/storage";
+import { validateSettings } from "@/domain/validation";
+import { decodeImageDimensions } from "@/utils/imageDimensions";
+import { ConcurrencyQueue } from "@/utils/queue";
 
 interface ConverterState {
   simpleSettings: ConverterSettings;
@@ -45,64 +47,24 @@ function hasCropValues(crop: CropPercent): boolean {
   return crop.top > 0 || crop.right > 0 || crop.bottom > 0 || crop.left > 0;
 }
 
-/*
- * The queue state machine, as three predicates over `ConversionStatus`:
- *
- *   pending    -> startable, cancellable   (Start converts it; Cancel drops it if queued)
- *   processing -> cancellable              (Cancel stops it mid-flight)
- *   failed     -> startable                (Start retries it)
- *   done       -> resettable               (Convert again requeues it)
- *   cancelled  -> resettable               (Convert again requeues it)
- *
- * `pending` is deliberately both: the two are read in different contexts — Start runs
- * when no batch is active, Cancel runs only against the ids captured by the batch in
- * flight — so a queued item is legitimately startable then and cancellable now.
- *
- * What must never overlap is recovery with progress. `isResettable` is disjoint from
- * both others: it exists to rescue the terminal states, and a status that could be
- * rescued and advanced at once would let two controls fight over the same item.
- *
- * They live here rather than inline at each call site because the UI, the batch runner,
- * and the cancel path all have to agree on them; when they disagreed, conversions were
- * lost.
- */
+function changesItem(item: BatchItem, next: Partial<BatchItem>): boolean {
+  return Object.entries(next).some(
+    ([key, value]) => item[key as keyof BatchItem] !== value,
+  );
+}
 
-/**
- * True for the states `runBatch` picks up. `failed` is included: Start is also the
- * retry, which is why `isResettable` deliberately leaves failures alone.
- */
 export function isStartable(item: BatchItem): boolean {
   return item.status === "pending" || item.status === "failed";
 }
 
-/**
- * True for the two states `runBatch` will never pick up on its own: a finished
- * conversion and a cancelled one. `failed` is absent on purpose — Start already retries
- * those, so offering a reset there would be a second button for the same outcome.
- */
 export function isResettable(item: BatchItem): boolean {
   return item.status === "done" || item.status === "cancelled";
 }
 
-/**
- * True while an item still has work outstanding, which is exactly the set a cancel
- * should mark. The three terminal states are left alone on purpose: overwriting `done`
- * strands a finished artifact where no consumer can reach it, and overwriting `failed`
- * discards the error explaining why while also hiding the item from Start's retry.
- */
 export function isCancellable(item: BatchItem): boolean {
   return item.status === "pending" || item.status === "processing";
 }
 
-/**
- * Returns an item to the state it had when it was added, so the same file can be
- * converted again under different settings instead of being removed and re-added.
- *
- * The decoded dimensions are kept because the source bytes did not change. The artifact
- * and the error are dropped because both describe a run that is being discarded —
- * keeping the artifact would also keep its output name reserved in the uniqueness set,
- * so the re-conversion would be renamed rather than replacing it.
- */
 function toPendingItem(item: BatchItem): BatchItem {
   return {
     source: item.source,
@@ -176,19 +138,6 @@ function activeSettings(state: {
     : state.advancedSettings;
 }
 
-/**
- * The single path by which settings reach state and storage.
- *
- * Every settings mutator routes through here because the sequence has four steps that
- * must not be reordered or skipped — normalize, validate, write to the active mode's
- * slot, persist under that mode's key — and when this was spelled out at each call site
- * two of the four copies omitted the validation guard.
- *
- * Invalid settings are dropped rather than thrown: these arrive from UI controls and
- * restored presets, where the right response to a bad value is to keep the last good
- * one, not to take down the render tree. Persistence failure is likewise non-fatal —
- * see the `write` contract in `createJsonStorage`.
- */
 function commitSettings(
   mode: Mode,
   next: ConverterSettings,
@@ -269,19 +218,15 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
   },
   updateItem: (id, next) => {
     const mode = get().mode;
-    if (mode === "simple") {
-      set({
-        simpleItems: get().simpleItems.map((item) =>
-          item.source.id === id ? { ...item, ...next } : item,
-        ),
-      });
-    } else {
-      set({
-        advancedItems: get().advancedItems.map((item) =>
-          item.source.id === id ? { ...item, ...next } : item,
-        ),
-      });
-    }
+    const items = mode === "simple" ? get().simpleItems : get().advancedItems;
+    const target = items.find((item) => item.source.id === id);
+    if (!target || !changesItem(target, next)) return;
+    const updated = items.map((item) =>
+      item.source.id === id ? { ...item, ...next } : item,
+    );
+    set(
+      mode === "simple" ? { simpleItems: updated } : { advancedItems: updated },
+    );
   },
   removeItem: (id) => {
     const mode = get().mode;
@@ -365,12 +310,20 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
       (i) => i.status === "pending" && (!i.originalWidth || !i.originalHeight),
     );
     if (needsDecode.length === 0) return;
+    const queue = new ConcurrencyQueue(DIMENSION_DECODE_CONCURRENCY);
+    const decoded = await Promise.all(
+      needsDecode.map((item) =>
+        queue.enqueue({
+          run: async () => ({
+            id: item.source.id,
+            dim: await decodeImageDimensions(item.source.file),
+          }),
+        }),
+      ),
+    );
     const updates = new Map<string, { w: number; h: number }>();
-    for (const item of needsDecode) {
-      const dim = await decodeImageDimensions(item.source.file);
-      if (dim) {
-        updates.set(item.source.id, { w: dim.width, h: dim.height });
-      }
+    for (const { id, dim } of decoded) {
+      if (dim) updates.set(id, { w: dim.width, h: dim.height });
     }
     if (updates.size === 0) return;
     const latest = get();

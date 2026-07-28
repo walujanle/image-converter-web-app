@@ -1,6 +1,6 @@
-import { decodeImageDimensions } from "@utils/imageDimensions";
 import { getImageDimensions } from "@walujanle/image-converter-wasm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { decodeImageDimensions } from "@/utils/imageDimensions";
 
 vi.mock("@walujanle/image-converter-wasm", () => ({
   getImageDimensions: vi.fn(),

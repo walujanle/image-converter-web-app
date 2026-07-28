@@ -44,6 +44,7 @@ Use Bun first.
 
 ```bash
 bun run lint
+bun run check
 bun run typecheck
 bun run test
 bun run test:coverage
@@ -51,15 +52,19 @@ bun run audit
 bun run build
 ```
 
+`bun run lint` runs the linter only. `bun run check` additionally verifies formatting and
+import order; `biome check --write .` applies both.
+
 ## Current Validation Baseline
 
 Last verified on **2026-07-28** with Node 24.14.0, Bun 1.3.14, TypeScript 6.0.3, and
 `@walujanle/image-converter-wasm` 1.1.0:
 
 - `bun run lint`: passed, on Biome's `recommended` preset.
+- `bun run check`: passed, including formatting and import order.
 - `bun run typecheck`: passed.
-- `bun run test`: passed with **21 test files and 301 tests**.
-- `bun run test:coverage`: passed — **42.94% statements, 40.93% branches, measured across all of `src/`**.
+- `bun run test`: passed with **21 test files and 321 tests**.
+- `bun run test:coverage`: passed — **44.92% statements, 42.71% branches, measured across all of `src/`**.
 - `bun run audit`: no vulnerabilities found.
 - `bun run build`: passed.
 
@@ -72,9 +77,56 @@ copy of this file:
 - **Coverage** previously read 96.57% because it measured only `core/`, `domain/`,
   `utils/`, and `data/`. It now measures all of `src/`. Nothing was untested that used to
   be tested; the denominator grew from 672 statements to 1,658 on the same tree, and
-  reads 1,573 now that the dead modules are gone.
+  reads 1,616 now that the dead modules are gone.
 
 This baseline is not a guarantee after future dependency or source changes. Re-run the relevant commands after changes.
+
+## Import Aliases
+
+Every import inside `src/` is written through one alias:
+
+```typescript
+import { DEFAULT_SETTINGS } from "@/core/constants";
+import { Button } from "@/presentation/components/ui/Button";
+```
+
+`@/` resolves to `src/`. It is declared in three places that must agree:
+
+- `tsconfig.app.json` — `"paths": { "@/*": ["./src/*"] }`, for the compiler and the editor.
+- `vite.config.ts` — `resolve.alias`, for the dev server and the production build.
+- `vitest.config.ts` — `resolve.alias`, for the test run.
+
+Relative imports (`./`, `../`) are not used in `src/`, including for a sibling file. A
+path that reads the same from every file is easier to move, grep, and review, and it
+removes the `../../..` chains that made the layer boundaries hard to see.
+
+Two places legitimately do not use the alias:
+
+- `vite.config.ts` imports `./src/build/csp` relatively. The config is loaded before its
+  own `resolve.alias` exists, so an alias there cannot resolve. This is why `src/build/`
+  must stay free of aliases and browser APIs.
+- `src/data/workerClient.ts` constructs the worker with
+  `new URL("../workers/converter.worker.ts", import.meta.url)`. Vite resolves that URL
+  statically at build time and does not apply aliases inside it. Rewriting it to `@/`
+  produces a worker that fails to load in the production bundle.
+
+## Code Comments
+
+Source files carry no explanatory comments. The reasoning that would go in them lives in
+`docs/architecture.md` (cross-cutting invariants, limits, security, accessibility) and in
+"Module Notes" below (per-file decisions). Comments and code drift apart; these documents
+are reviewed as part of a change.
+
+What remains in the source is only what the tooling reads, and each carries its reason:
+
+- `biome-ignore` / `biome-ignore-all` suppressions.
+- `/* v8 ignore */` coverage directives.
+- `/// <reference ... />` triple-slash directives.
+- One comment in `src/build/csp.ts`, above the `SOURCE_PATTERN` regex, naming the forms
+  it accepts and pointing at `docs/deployment.md`.
+
+When adding code, prefer a clear name over a comment. When something genuinely cannot be
+made obvious, write it in the docs and keep the source clean.
 
 ## Code Map
 
@@ -144,7 +196,7 @@ Worker code is high risk. Add focused tests for protocol, warmup, option mapping
 
 `src/build/`
 
-- `csp.ts`: renders the production Content-Security-Policy and the `_headers` file emitted into `dist/`. Imported by `vite.config.ts`, never by the app, so it must stay free of project aliases and browser APIs. It parses `CSP_SCRIPT_ORIGINS`, which is untrusted build input, and is tested directly in `src/__tests__/build/csp.test.ts`.
+- `csp.ts`: renders the production Content-Security-Policy and the `_headers` file emitted into `dist/`. Imported by `vite.config.ts`, never by the app, so it must stay free of project aliases and browser APIs — the config is loaded before its own `resolve.alias` exists. It parses `CSP_SCRIPT_ORIGINS` and `CSP_CONNECT_ORIGINS`, which are untrusted build input, through one shared validator, and is tested directly in `src/__tests__/build/csp.test.ts`.
 
 ### Utils
 
@@ -155,6 +207,89 @@ Shared utilities: byte formatting, IDs, image dimension decoding, logger, and co
 `debounce.ts` and `idle.ts` were removed in 1.1.1 — neither had a production call site.
 
 Utilities should remain generic and avoid project-layer dependencies unless the utility is intentionally package-bound, such as `imageDimensions.ts`.
+
+## Module Notes
+
+Per-file decisions that are not obvious from the code. Cross-cutting invariants — the
+memory model, the queue state machine, cancellation, headers, accessibility — are in
+`docs/architecture.md`.
+
+### `core/constants.ts`
+
+- `PEAK_COPY_FACTOR` is 3 because the encoded input, the decoded RGBA frame, and the
+  output buffer are all live at once. `DECODE_MULTIPLIER_BY_MIME` is the working memory a
+  decoded frame costs per byte of input: PNG, AVIF, and HEIC store more pixels per byte
+  than JPEG or WebP, so they decode into proportionally larger frames and take the higher
+  multiplier.
+- `MAX_FILE_SIZE_BYTES` is derived from those two, not declared. A file above it cannot
+  convert in any format, so accepting it would only defer a certain failure.
+- `MAX_RESIZE_DIMENSION` is both the largest target the UI offers and the ceiling
+  `validateSettings()` enforces. Keep them the same number.
+
+### `domain/naming.ts`
+
+`INVALID_CHARS` matches control characters deliberately — stripping them is what makes a
+filename safe to hand to a download anchor — so `noControlCharactersInRegex` is disabled
+for the file. `ensureUniqueName()` falls back to a UUID suffix after 10,000 collisions
+rather than looping without bound.
+
+### `data/storage.ts`
+
+`StorageAdapter.write()` returns whether the value reached storage and never throws.
+Storage can be full, disabled by policy, or unavailable in private browsing, and none of
+those should take the app down; losing persistence degrades the session to in-memory
+settings. Callers that need to know can check the result, and most correctly ignore it.
+
+### `presentation/store/converterStore.ts`
+
+`commitSettings()` is the single path by which settings reach state and storage. Every
+mutator routes through it because the sequence must not be reordered or skipped:
+normalize, validate, write to the active mode's slot, persist under that mode's key. When
+this was spelled out at each call site, two of the four copies omitted the validation
+guard.
+
+Invalid settings are dropped rather than thrown. They arrive from UI controls and
+restored presets, where the right response to a bad value is to keep the last good one,
+not to take down the render tree.
+
+`updateItem()` and `refreshOriginalDimensions()` both guard against work that produces
+nothing: a patch that changes no field is dropped before the array is copied, and the
+dimension decode runs bounded-parallel rather than one file at a time. See the State Model
+section of `docs/architecture.md`.
+
+`toPendingItem()` keeps the decoded dimensions, because the source bytes did not change,
+and drops the artifact and the error, because both describe a run being discarded. See
+the State Model section of `docs/architecture.md` for why dropping the artifact is
+load-bearing rather than cleanup.
+
+### `presentation/hooks/useConverter.ts`
+
+The engine reports conversion progress as often as it likes, and the UI renders it as a
+whole percent. Each item's `onProgress` therefore keeps the last percent it reported and
+skips any callback that rounds to the same number, so state writes are bounded by 100 per
+image instead of by the engine's callback rate. `toProgressPercent()` in `utils/format.ts`
+is shared with `ImageQueue`, so the value that decides a write is the same value the user
+sees — a skipped write cannot hide a visible change.
+
+### `presentation/components/ui/surface.ts`
+
+`CARD_SURFACE` is the surface every panel sits on, extracted from what had become an
+eight-way copy of the same Tailwind string. Callers append their own layout and padding
+after it. The page header in `HomePage` deliberately does not use it — it carries a
+darker `dark:bg-black/80` to separate itself from the panels below.
+
+### `presentation/components/SimpleMode.tsx`
+
+PNG encodes losslessly, so the Quality panel is not rendered for it and `qualityFor()`
+pins its quality to the top of the scale instead of leaving it wherever the previous
+format put it. Every lossy format shares one scale.
+
+### `presentation/components/ControlsPanel.tsx`
+
+`MAX_CROP_PAIR_PERCENT` (99.9) and `MAX_CROP_EDGE_PERCENT` (99) hold the crop inputs just
+under what `validateSettings()` rejects: a pair summing to 100 or more would leave no
+image. `describeIntent()` shows the `Social` quality cap in the UI rather than letting the
+engine apply it silently.
 
 ## Internal API Notes
 
@@ -227,10 +362,10 @@ Before implementing:
 
 During implementation:
 
-1. Keep code readable without comments unless comments are explicitly needed.
+1. Keep code readable without comments; put the reasoning in the docs instead. See "Code Comments".
 2. Avoid duplicate logic; extract reusable domain or UI functions only when there is real reuse.
 3. Preserve strict typing.
-4. Keep imports at the top of files.
+4. Keep imports at the top of files and write them through the `@/` alias. See "Import Aliases".
 5. Keep UI accessible: labels, focus states, keyboard behavior, ARIA states where needed.
 
 After implementation:
@@ -377,7 +512,8 @@ When changing binary logic, add tests in the WASM package before broad refactors
 
 - Use Bun commands where available.
 - Do not access sensitive `.env` files; use `.env.example` or non-sensitive env references only.
-- Do not add code comments unless they clarify non-obvious behavior.
+- Do not add code comments. Document non-obvious behavior in `docs/` instead; only tooling directives (`biome-ignore`, `v8 ignore`, triple-slash) belong in the source.
+- Do not add relative imports inside `src/`; use the `@/` alias.
 - Prefer implementation over suggestion when the user asks for fixes.
 - Start with codebase exploration when the affected area is unclear.
 - Validate after meaningful code changes.

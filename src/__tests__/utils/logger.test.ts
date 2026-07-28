@@ -1,5 +1,5 @@
-import { LogLevel, logger } from "@utils/logger";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LogLevel, logger } from "@/utils/logger";
 
 describe("Logger", () => {
   let consoleDebugSpy: ReturnType<typeof vi.spyOn>;

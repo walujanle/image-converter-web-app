@@ -1,12 +1,12 @@
-import { ConversionError } from "@core/errors";
+import { ConversionError } from "@/core/errors";
 import type {
   ConverterSettings,
   OutputFormat,
   WorkerRequest,
   WorkerResponse,
-} from "@core/types";
-import { generateId } from "@utils/id";
-import { logger } from "@utils/logger";
+} from "@/core/types";
+import { generateId } from "@/utils/id";
+import { logger } from "@/utils/logger";
 
 const WORKER_WARMUP_TIMEOUT_MS = 12_000;
 

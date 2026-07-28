@@ -1,5 +1,27 @@
-import { formatBytes } from "@utils/format";
 import { describe, expect, it } from "vitest";
+import { formatBytes, toProgressPercent } from "@/utils/format";
+
+describe("toProgressPercent", () => {
+  it("rounds a fraction to a whole percent", () => {
+    expect(toProgressPercent(0)).toBe(0);
+    expect(toProgressPercent(0.155)).toBe(16);
+    expect(toProgressPercent(1)).toBe(100);
+  });
+
+  it("maps values inside the same percent to one number", () => {
+    expect(toProgressPercent(0.4201)).toBe(toProgressPercent(0.4249));
+  });
+
+  it("clamps out-of-range values", () => {
+    expect(toProgressPercent(-0.5)).toBe(0);
+    expect(toProgressPercent(2)).toBe(100);
+  });
+
+  it("returns 0 for values that are not finite", () => {
+    expect(toProgressPercent(NaN)).toBe(0);
+    expect(toProgressPercent(Infinity)).toBe(0);
+  });
+});
 
 describe("formatBytes", () => {
   it("formats bytes as B for small values", () =>
@@ -18,4 +40,3 @@ describe("formatBytes", () => {
   it("returns — for negative value", () => expect(formatBytes(-1)).toBe("—"));
   it("returns — for Infinity", () => expect(formatBytes(Infinity)).toBe("—"));
 });
-

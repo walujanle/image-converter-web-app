@@ -13,6 +13,7 @@
     "preview": "vite preview",
     "lint": "biome lint .",
     "lint:fix": "biome lint --write .",
+    "check": "biome check .",
     "format": "biome format --write .",
     "typecheck": "tsc -b --pretty",
     "test": "vitest run",

@@ -2,11 +2,11 @@ import {
   MAX_PRESET_IMPORT_SIZE_BYTES,
   PRESET_SCHEMA_VERSION,
   PRESET_STORAGE_KEY,
-} from "@core/constants";
-import { ValidationError } from "@core/errors";
-import type { Preset, PresetFile } from "@core/types";
-import { parsePresetFile } from "@domain/validation";
-import { createJsonStorage } from "./storage";
+} from "@/core/constants";
+import { ValidationError } from "@/core/errors";
+import type { Preset, PresetFile } from "@/core/types";
+import { createJsonStorage } from "@/data/storage";
+import { parsePresetFile } from "@/domain/validation";
 
 const JSON_MIME_TYPES = new Set([
   "application/json",

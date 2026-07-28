@@ -1,11 +1,11 @@
+import { describe, expect, it } from "vitest";
 import {
   AppError,
   ConversionError,
   InvalidFileError,
   toErrorMessage,
   ValidationError,
-} from "@core/errors";
-import { describe, expect, it } from "vitest";
+} from "@/core/errors";
 
 describe("AppError", () => {
   it("sets name, code, and message correctly", () => {

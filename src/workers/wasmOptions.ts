@@ -1,8 +1,8 @@
-import type { ConverterSettings, OutputFormat } from "@core/types";
 import type {
   ConvertOptions,
   OutputFormat as WasmOutputFormat,
 } from "@walujanle/image-converter-wasm";
+import type { ConverterSettings, OutputFormat } from "@/core/types";
 
 export function mapToWasmFormat(format: OutputFormat): WasmOutputFormat {
   if (format === "jpeg") return "Jpeg";

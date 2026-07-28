@@ -1,5 +1,5 @@
-import { ErrorBoundary } from "@presentation/components/ErrorBoundary";
-import { HomePage } from "@presentation/pages/HomePage";
+import { ErrorBoundary } from "@/presentation/components/ErrorBoundary";
+import { HomePage } from "@/presentation/pages/HomePage";
 
 export function App() {
   return (

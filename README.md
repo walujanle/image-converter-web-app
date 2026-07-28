@@ -52,6 +52,7 @@ The Vite dev server usually runs at `http://localhost:5173`. The local port can 
 
 ```bash
 bun run lint
+bun run check
 bun run typecheck
 bun run test
 bun run test:coverage
@@ -88,6 +89,8 @@ src/
 `-- __tests__/     Vitest tests and binary fixtures
 ```
 
+Imports inside `src/` are written through the `@/` alias, which resolves to `src/`.
+
 Core flow:
 
 ```text
@@ -110,7 +113,7 @@ file selection
 - Image conversion is local-first in the browser.
 - The repository has no upload API, cookies, or first-party analytics code.
 - Production static headers are generated into `dist/_headers` at build time and include a Content-Security-Policy, HSTS, Referrer-Policy, Permissions-Policy, nosniff, frame denial, COOP/COEP, and CORP directives.
-- The CSP is strict by default. Where a hosting platform injects its own scripts, extra sources can be allowed at build time through `CSP_SCRIPT_ORIGINS` without weakening the default for other deployments — see `.env.example`.
+- The CSP is strict by default. Where a hosting platform injects its own scripts, extra sources can be allowed at build time through `CSP_SCRIPT_ORIGINS` (for `script-src`) and `CSP_CONNECT_ORIGINS` (for `connect-src`) without weakening the default for other deployments — see `.env.example`. The app needs neither; `connect-src 'self'` is what makes local-only processing browser-enforced, so widening it is a deliberate tradeoff described in [Deployment Requirements](./docs/deployment.md).
 - **The `_headers` format is host-specific and is ignored silently by hosts that do not support it.** GitHub Pages cannot serve these headers at all, and some platforms override individual headers with their own settings. See [Deployment Requirements](./docs/deployment.md) before deploying or migrating hosts.
 - File validation checks declared MIME, binary signatures, and ISO BMFF brands where supported.
 - Large or unsafe images may be rejected before conversion.
@@ -142,9 +145,10 @@ Full WCAG conformance still requires manual assistive technology testing and aut
 Last verified on 2026-07-28, against `@walujanle/image-converter-wasm` 1.1.0, TypeScript 6.0.3, Node 24.14.0, and Bun 1.3.14:
 
 - `bun run lint`: passed, on Biome's `recommended` preset.
+- `bun run check`: passed, including formatting and import order.
 - `bun run typecheck`: passed.
-- `bun run test`: 301 tests passed across 21 test files.
-- `bun run test:coverage`: passed, 42.94% statements and 40.93% branches, measured across all of `src/`.
+- `bun run test`: 321 tests passed across 21 test files.
+- `bun run test:coverage`: passed, 44.92% statements and 42.71% branches, measured across all of `src/`.
 - `bun run audit`: no vulnerabilities found.
 - `bun run build`: passed.
 
@@ -155,9 +159,11 @@ doubled. See the [Documentation Index](./docs/README.md) for the full explanatio
 
 ## Stable Status
 
-The project is feature-complete and maintained as an archive. `1.1.1` is an audit release:
-no new features, two data-loss fixes, an honest set of quality gates, and documentation
-corrected against the source.
+The project is feature-complete and maintained as an archive. `1.1.1` was an audit
+release: no new features, two data-loss fixes, an honest set of quality gates, and
+documentation corrected against the source. `1.1.2` adds build-time CSP configuration and
+finishes the archival pass — one import alias across the source, explanatory comments
+moved into `docs/`, and formatting and import order verified repo-wide.
 
 Legal compliance certification, full WCAG certification, and production header
 verification still depend on the final deployment environment and operational controls.

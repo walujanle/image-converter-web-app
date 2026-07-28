@@ -1,7 +1,7 @@
-import type { SourceFile } from "@core/types";
-import { validateImageFile } from "@domain/validation";
-import { generateId } from "@utils/id";
 import { useCallback, useState } from "react";
+import type { SourceFile } from "@/core/types";
+import { validateImageFile } from "@/domain/validation";
+import { generateId } from "@/utils/id";
 
 export function useImageDrop(onAdd: (sources: SourceFile[]) => void): {
   onFilesSelected: (files: FileList | File[]) => Promise<void>;

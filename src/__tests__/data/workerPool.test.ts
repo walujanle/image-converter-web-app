@@ -1,6 +1,6 @@
-import { DEFAULT_SETTINGS, MAX_CONCURRENCY } from "@core/constants";
-import { WorkerPool } from "@data/workerPool";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_SETTINGS, MAX_CONCURRENCY } from "@/core/constants";
+import { WorkerPool } from "@/data/workerPool";
 
 describe("WorkerPool", () => {
   let workerMocks: Array<{
@@ -461,10 +461,8 @@ describe("WorkerPool", () => {
       signal: controller.signal,
     });
 
-    // p2 is currently in queue.
     expect(pool.getStats().queueLength).toBe(1);
 
-    // Resolve p1 so p2 moves from queue to execution
     await new Promise((resolve) => setTimeout(resolve, 0));
     const mock = workerMocks[0];
     const reqId1 = mock.postMessage.mock.calls[0][0].id;

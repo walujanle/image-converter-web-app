@@ -1,14 +1,14 @@
-import type { Preset } from "@core/types";
-import { downloadBlob } from "@data/download";
+import { useCallback, useEffect, useState } from "react";
+import type { Preset } from "@/core/types";
+import { downloadBlob } from "@/data/download";
 import {
   exportPresetsToBlob,
   importPresetsFromFile,
   loadPresets,
   savePresets,
-} from "@data/presets";
-import { useConverterStore } from "@presentation/store/converterStore";
-import { generateId } from "@utils/id";
-import { useCallback, useEffect, useState } from "react";
+} from "@/data/presets";
+import { useConverterStore } from "@/presentation/store/converterStore";
+import { generateId } from "@/utils/id";
 
 export function usePresets(): {
   presets: Preset[];

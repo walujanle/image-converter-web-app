@@ -1,11 +1,19 @@
-import type { BatchItem, ConversionStatus, SourceFile } from "@core/types";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { DIMENSION_DECODE_CONCURRENCY } from "@/core/constants";
+import type { BatchItem, ConversionStatus, SourceFile } from "@/core/types";
 import {
   isCancellable,
   isResettable,
   isStartable,
   useConverterStore,
-} from "@presentation/store/converterStore";
-import { beforeEach, describe, expect, it } from "vitest";
+} from "@/presentation/store/converterStore";
+import { decodeImageDimensions } from "@/utils/imageDimensions";
+
+vi.mock("@/utils/imageDimensions", () => ({
+  decodeImageDimensions: vi.fn(),
+}));
+
+const decodeMock = vi.mocked(decodeImageDimensions);
 
 function makeSource(id: string): SourceFile {
   return {
@@ -93,11 +101,6 @@ describe("isStartable", () => {
   });
 });
 
-/**
- * The three predicates encode one state machine, so their overlaps are part of the
- * contract rather than an accident. If a status ever satisfies both `isStartable` and
- * `isCancellable`, a cancel and a start would disagree about who owns the item.
- */
 describe("queue state machine", () => {
   const ALL: ConversionStatus[] = [
     "pending",
@@ -130,10 +133,6 @@ describe("queue state machine", () => {
     }
   });
 
-  /**
-   * `pending` overlapping is the one intended overlap: Start reads it when no batch is
-   * running, Cancel reads it only for ids inside the batch in flight.
-   */
   it("lets a queued item be both startable and cancellable", () => {
     const queued = makeItem("a", "pending");
     expect(isStartable(queued)).toBe(true);
@@ -147,11 +146,6 @@ describe("isCancellable", () => {
     expect(isCancellable(makeItem("a", "processing"))).toBe(true);
   });
 
-  /**
-   * The regression this exists for: a cancel used to mark every item captured at batch
-   * start, so images that finished mid-batch were flipped to `cancelled` and their
-   * artifacts became unreachable.
-   */
   it("never re-marks a finished conversion, so cancelling cannot strand an artifact", () => {
     const done = makeItem("a", "done");
     expect(done.artifact).toBeDefined();
@@ -261,6 +255,94 @@ describe("resetFinishedItems", () => {
     seed([makeItem("a", "pending")]);
     const before = currentItems();
     useConverterStore.getState().resetFinishedItems();
+    expect(currentItems()).toBe(before);
+  });
+});
+
+describe("updateItem", () => {
+  it("applies a change to the matching item only", () => {
+    seed([makeItem("a", "pending"), makeItem("b", "pending")]);
+    useConverterStore.getState().updateItem("a", { status: "processing" });
+    expect(currentItems().map((i) => i.status)).toEqual([
+      "processing",
+      "pending",
+    ]);
+  });
+
+  it("does not replace the array when the patch changes nothing", () => {
+    seed([makeItem("a", "processing")]);
+    const before = currentItems();
+    useConverterStore.getState().updateItem("a", { status: "processing" });
+    expect(currentItems()).toBe(before);
+  });
+
+  it("does not replace the array for an id that is not queued", () => {
+    seed([makeItem("a", "pending")]);
+    const before = currentItems();
+    useConverterStore.getState().updateItem("missing", { progress: 0.5 });
+    expect(currentItems()).toBe(before);
+  });
+
+  it("still writes when one field of the patch differs", () => {
+    seed([makeItem("a", "processing")]);
+    useConverterStore
+      .getState()
+      .updateItem("a", { status: "processing", progress: 0.42 });
+    expect(currentItems()[0].progress).toBe(0.42);
+  });
+});
+
+describe("refreshOriginalDimensions", () => {
+  function pendingWithoutDimensions(id: string): BatchItem {
+    return { source: makeSource(id), status: "pending", progress: 0 };
+  }
+
+  beforeEach(() => {
+    decodeMock.mockReset();
+  });
+
+  it("decodes in parallel without exceeding the concurrency limit", async () => {
+    let inFlight = 0;
+    let peakInFlight = 0;
+    decodeMock.mockImplementation(async () => {
+      inFlight += 1;
+      peakInFlight = Math.max(peakInFlight, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      inFlight -= 1;
+      return { width: 100, height: 50 };
+    });
+    seed(
+      Array.from({ length: 8 }, (_, index) =>
+        pendingWithoutDimensions(`item-${index}`),
+      ),
+    );
+
+    await useConverterStore.getState().refreshOriginalDimensions();
+
+    expect(decodeMock).toHaveBeenCalledTimes(8);
+    expect(peakInFlight).toBeGreaterThan(1);
+    expect(peakInFlight).toBeLessThanOrEqual(DIMENSION_DECODE_CONCURRENCY);
+  });
+
+  it("records the decoded size on every item", async () => {
+    decodeMock.mockResolvedValue({ width: 100, height: 50 });
+    seed([pendingWithoutDimensions("a"), pendingWithoutDimensions("b")]);
+
+    await useConverterStore.getState().refreshOriginalDimensions();
+
+    for (const item of currentItems()) {
+      expect(item.originalWidth).toBe(100);
+      expect(item.originalHeight).toBe(50);
+    }
+  });
+
+  it("leaves an item alone when its dimensions cannot be decoded", async () => {
+    decodeMock.mockResolvedValue(null);
+    seed([pendingWithoutDimensions("a")]);
+    const before = currentItems();
+
+    await useConverterStore.getState().refreshOriginalDimensions();
+
     expect(currentItems()).toBe(before);
   });
 });

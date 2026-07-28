@@ -1,6 +1,5 @@
-
-import { createJsonStorage } from "@data/storage";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createJsonStorage } from "@/data/storage";
 
 describe("createJsonStorage", () => {
   beforeEach(() => {

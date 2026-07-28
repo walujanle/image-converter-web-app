@@ -1,11 +1,16 @@
-import type { BatchItem, SourceFile } from "@core/types";
-import { downloadBlob } from "@data/download";
-import { useImageDrop } from "@presentation/hooks/useImageDrop";
-import { isResettable } from "@presentation/store/converterStore";
-import { formatBytes } from "@utils/format";
 import { memo, useCallback, useState } from "react";
-import { CARD_SURFACE } from "./ui/surface";
-import { DownloadIcon, RefreshIcon, TrashIcon, UploadIcon } from "./ui/Icon";
+import type { BatchItem, SourceFile } from "@/core/types";
+import { downloadBlob } from "@/data/download";
+import {
+  DownloadIcon,
+  RefreshIcon,
+  TrashIcon,
+  UploadIcon,
+} from "@/presentation/components/ui/Icon";
+import { CARD_SURFACE } from "@/presentation/components/ui/surface";
+import { useImageDrop } from "@/presentation/hooks/useImageDrop";
+import { isResettable } from "@/presentation/store/converterStore";
+import { formatBytes, toProgressPercent } from "@/utils/format";
 
 interface QueueItemProps {
   item: BatchItem;
@@ -24,7 +29,7 @@ const QueueItem = memo(function QueueItem({
   onRemove,
   onReset,
 }: QueueItemProps) {
-  const progressPercent = Math.round(item.progress * 100);
+  const progressPercent = toProgressPercent(item.progress);
   const canDownload = item.status === "done" && Boolean(item.artifact);
   const canReset = isResettable(item);
 
@@ -246,9 +251,6 @@ export function ImageQueue({
 
   if (!hasItems) {
     return (
-      /* A drop target is not a control: drag events have no keyboard equivalent, and a
-         role here would announce a widget that cannot be operated. The keyboard path is
-         the "Add images" button, which opens the labelled file picker. */
       // biome-ignore lint/a11y/noStaticElementInteractions: drop target, keyboard path is the file picker button
       <div
         className={panelClass}
@@ -282,7 +284,7 @@ export function ImageQueue({
   }
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: drop target, see the empty-state panel above
+    // biome-ignore lint/a11y/noStaticElementInteractions: drop target, keyboard path is the file picker button
     <div
       className={panelClass}
       onDragOver={handleDragOver}

@@ -1,5 +1,5 @@
-import { ConcurrencyQueue } from "@utils/queue";
 import { describe, expect, it, vi } from "vitest";
+import { ConcurrencyQueue } from "@/utils/queue";
 
 describe("ConcurrencyQueue", () => {
   it("throws when concurrency limit is less than 1", () => {

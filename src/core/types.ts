@@ -2,16 +2,6 @@ import type { EncodeIntent as WasmEncodeIntent } from "@walujanle/image-converte
 
 export type OutputFormat = "jpeg" | "webp" | "avif" | "png";
 
-/**
- * Encoder quality policy.
- *
- * - `Balanced` uses quality exactly as set.
- * - `Archive` favours fidelity over encode time and file size.
- * - `Social` favours upload size, and strips GPS/device-serial metadata.
- *
- * Aliased from the engine's own type rather than re-declared, so a new intent added
- * upstream cannot silently go missing here.
- */
 export type EncodeIntent = WasmEncodeIntent;
 
 export type ConversionStatus =

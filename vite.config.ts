@@ -8,16 +8,10 @@ import wasm from "vite-plugin-wasm";
 import {
   buildContentSecurityPolicy,
   buildHeadersFile,
+  parseConnectOrigins,
   parseScriptOrigins,
 } from "./src/build/csp";
 
-/**
- * Emits the static `_headers` file into the build output.
- *
- * It is generated rather than kept in `public/` so that it and the preview server cannot
- * disagree about the policy: both are rendered from the same builder, and the extra
- * script sources supplied at build time reach both.
- */
 function headersPlugin(csp: string): Plugin {
   return {
     name: "image-converter-headers",
@@ -134,16 +128,11 @@ self.addEventListener("fetch", (event) => {
 }
 
 export default defineConfig(({ mode }) => {
-  /**
-   * `CSP_SCRIPT_ORIGINS` is read from the shell, CI settings, or a `.env` file. Unset, the
-   * policy stays at its strict default; set, its sources are added to `script-src` and
-   * reach both the emitted `_headers` and the preview server. An invalid value fails the
-   * build rather than shipping a policy nobody intended. See `.env.example`.
-   */
   const env = loadEnv(mode, process.cwd(), "CSP_");
-  const productionCsp = buildContentSecurityPolicy(
-    parseScriptOrigins(env.CSP_SCRIPT_ORIGINS),
-  );
+  const productionCsp = buildContentSecurityPolicy({
+    scriptOrigins: parseScriptOrigins(env.CSP_SCRIPT_ORIGINS),
+    connectOrigins: parseConnectOrigins(env.CSP_CONNECT_ORIGINS),
+  });
 
   return {
     server: {
@@ -152,11 +141,6 @@ export default defineConfig(({ mode }) => {
         "Cross-Origin-Opener-Policy": "same-origin",
       },
     },
-    /**
-     * Preview mirrors the generated production headers, including the CSP, so a policy
-     * that would break the real deployment breaks here first. The dev server deliberately
-     * omits the CSP: HMR needs inline script and eval that production does not.
-     */
     preview: {
       headers: {
         "Content-Security-Policy": productionCsp,
@@ -177,14 +161,7 @@ export default defineConfig(({ mode }) => {
     ],
     resolve: {
       alias: {
-        "@core": fileURLToPath(new URL("./src/core", import.meta.url)),
-        "@domain": fileURLToPath(new URL("./src/domain", import.meta.url)),
-        "@data": fileURLToPath(new URL("./src/data", import.meta.url)),
-        "@presentation": fileURLToPath(
-          new URL("./src/presentation", import.meta.url),
-        ),
-        "@utils": fileURLToPath(new URL("./src/utils", import.meta.url)),
-        "@workers": fileURLToPath(new URL("./src/workers", import.meta.url)),
+        "@": fileURLToPath(new URL("./src", import.meta.url)),
         "node:fs/promises": fileURLToPath(
           new URL("./src/shims/nodeFsPromises.ts", import.meta.url),
         ),
