@@ -46,45 +46,41 @@ async function handleConvert(req: WorkerConvertRequest): Promise<void> {
 
   postProgress(id, 0.05);
 
-  try {
-    await getInitialized();
-    postProgress(id, 0.15);
+  await getInitialized();
+  postProgress(id, 0.15);
 
-    const inputBytes = new Uint8Array(bytes);
-    const convertOptions = createWasmConvertOptions(settings);
+  const inputBytes = new Uint8Array(bytes);
+  const convertOptions = createWasmConvertOptions(settings);
 
-    const result = await convertImageWithInfo(
-      inputBytes,
-      ext,
-      convertOptions,
-      (progress) => postProgress(id, progress),
-    );
-    const outputBytes = result.bytes;
+  const result = await convertImageWithInfo(
+    inputBytes,
+    ext,
+    convertOptions,
+    (progress) => postProgress(id, progress),
+  );
+  const outputBytes = result.bytes;
 
-    postProgress(id, 0.96);
+  postProgress(id, 0.96);
 
-    const outputBlob = new Blob([outputBytes as unknown as BlobPart], {
-      type: FORMAT_MIME[settings.format],
-    });
+  const outputBlob = new Blob([outputBytes as unknown as BlobPart], {
+    type: FORMAT_MIME[settings.format],
+  });
 
-    const width = result.width || settings.resizeWidth || 0;
-    const height = result.height || settings.resizeHeight || 0;
+  const width = result.width || settings.resizeWidth || 0;
+  const height = result.height || settings.resizeHeight || 0;
 
-    postProgress(id, 1.0);
+  postProgress(id, 1.0);
 
-    const response: WorkerResponse = {
-      id,
-      kind: "done",
-      blob: outputBlob,
-      width,
-      height,
-      outputFormat: settings.format,
-      durationMs: performance.now() - started,
-    };
-    self.postMessage(response);
-  } catch (error) {
-    throw error;
-  }
+  const response: WorkerResponse = {
+    id,
+    kind: "done",
+    blob: outputBlob,
+    width,
+    height,
+    outputFormat: settings.format,
+    durationMs: performance.now() - started,
+  };
+  self.postMessage(response);
 }
 
 self.addEventListener("message", (event: MessageEvent<WorkerRequest>) => {

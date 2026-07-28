@@ -1,9 +1,11 @@
 import type { BatchItem, SourceFile } from "@core/types";
 import { downloadBlob } from "@data/download";
 import { useImageDrop } from "@presentation/hooks/useImageDrop";
+import { isResettable } from "@presentation/store/converterStore";
 import { formatBytes } from "@utils/format";
 import { memo, useCallback, useState } from "react";
-import { DownloadIcon, TrashIcon, UploadIcon } from "./ui/Icon";
+import { CARD_SURFACE } from "./ui/surface";
+import { DownloadIcon, RefreshIcon, TrashIcon, UploadIcon } from "./ui/Icon";
 
 interface QueueItemProps {
   item: BatchItem;
@@ -11,6 +13,7 @@ interface QueueItemProps {
   showSelect: boolean;
   onSelect: (id: string) => void;
   onRemove: (id: string) => void;
+  onReset: (id: string) => void;
 }
 
 const QueueItem = memo(function QueueItem({
@@ -19,9 +22,11 @@ const QueueItem = memo(function QueueItem({
   showSelect,
   onSelect,
   onRemove,
+  onReset,
 }: QueueItemProps) {
   const progressPercent = Math.round(item.progress * 100);
   const canDownload = item.status === "done" && Boolean(item.artifact);
+  const canReset = isResettable(item);
 
   const handleDownload = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.stopPropagation();
@@ -31,15 +36,19 @@ const QueueItem = memo(function QueueItem({
 
   return (
     <div
-      role={showSelect ? "button" : undefined}
-      tabIndex={showSelect ? 0 : undefined}
-      onClick={() => showSelect && onSelect(item.source.id)}
-      onKeyDown={(e) => {
-        if (showSelect && (e.key === "Enter" || e.key === " ")) {
-          e.preventDefault();
-          onSelect(item.source.id);
-        }
-      }}
+      {...(showSelect
+        ? {
+            role: "button" as const,
+            tabIndex: 0,
+            onClick: () => onSelect(item.source.id),
+            onKeyDown: (e: React.KeyboardEvent) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onSelect(item.source.id);
+              }
+            },
+          }
+        : {})}
       className={`flex flex-col gap-3 rounded-2xl border p-3 text-left transition-colors sm:flex-row sm:items-center sm:justify-between ${
         isSelected
           ? "border-accent bg-accent/10 ring-1 ring-accent dark:bg-accent/15"
@@ -70,6 +79,14 @@ const QueueItem = memo(function QueueItem({
               className="shrink-0 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold uppercase text-red-700 dark:bg-red-950/40 dark:text-red-300"
             >
               Failed
+            </span>
+          )}
+          {item.status === "cancelled" && (
+            <span
+              aria-hidden="true"
+              className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-neutral-600 dark:bg-neutral-900 dark:text-neutral-400"
+            >
+              Cancelled
             </span>
           )}
         </div>
@@ -120,6 +137,20 @@ const QueueItem = memo(function QueueItem({
             Download
           </button>
         )}
+        {canReset && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onReset(item.source.id);
+            }}
+            className="min-h-9 shrink-0 rounded-xl p-2 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-accent dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-blue-400"
+            aria-label={`Convert ${item.source.name} again`}
+            title="Convert again"
+          >
+            <RefreshIcon width={16} height={16} />
+          </button>
+        )}
         <button
           type="button"
           onClick={(e) => {
@@ -143,6 +174,7 @@ interface ImageQueueProps {
   compact?: boolean;
   onSelect?: (id: string) => void;
   onRemoveItem: (id: string) => void;
+  onResetItem: (id: string) => void;
   onAddItems: (sources: SourceFile[]) => void;
   onClear?: () => void;
 }
@@ -154,6 +186,7 @@ export function ImageQueue({
   compact = false,
   onSelect,
   onRemoveItem,
+  onResetItem,
   onAddItems,
   onClear,
 }: ImageQueueProps) {
@@ -209,11 +242,14 @@ export function ImageQueue({
   const hasItems = items.length > 0;
   const panelMinHeightClass = compact ? "min-h-[18rem]" : "min-h-[22rem]";
   const emptyDropZoneClass = compact ? "min-h-48 py-8" : "min-h-64 py-10";
-  const panelClass =
-    `flex ${panelMinHeightClass} flex-col rounded-3xl border border-white/80 bg-white/90 p-4 shadow-sm shadow-neutral-900/5 backdrop-blur-xl dark:border-white/10 dark:bg-neutral-950 sm:p-5`;
+  const panelClass = `${CARD_SURFACE} flex ${panelMinHeightClass} flex-col p-4 sm:p-5`;
 
   if (!hasItems) {
     return (
+      /* A drop target is not a control: drag events have no keyboard equivalent, and a
+         role here would announce a widget that cannot be operated. The keyboard path is
+         the "Add images" button, which opens the labelled file picker. */
+      // biome-ignore lint/a11y/noStaticElementInteractions: drop target, keyboard path is the file picker button
       <div
         className={panelClass}
         onDragOver={handleDragOver}
@@ -246,6 +282,7 @@ export function ImageQueue({
   }
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: drop target, see the empty-state panel above
     <div
       className={panelClass}
       onDragOver={handleDragOver}
@@ -285,6 +322,7 @@ export function ImageQueue({
             showSelect={showSelect}
             onSelect={onSelect ?? (() => {})}
             onRemove={onRemoveItem}
+            onReset={onResetItem}
           />
         ))}
       </div>

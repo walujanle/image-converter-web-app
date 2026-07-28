@@ -1,4 +1,4 @@
-import { StorageError } from "@core/errors";
+
 import { createJsonStorage } from "@data/storage";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -56,7 +56,7 @@ describe("createJsonStorage", () => {
     expect(localStorage.getItem("test-key")).toBeNull();
   });
 
-  it("throws StorageError when write to localStorage is rejected", () => {
+  it("reports failure instead of throwing when the quota is exceeded", () => {
     const failingStorage = createJsonStorage<{ value: number }>(
       "quota-key",
       (raw) => {
@@ -83,7 +83,7 @@ describe("createJsonStorage", () => {
     });
 
     try {
-      expect(() => failingStorage.write({ value: 5 })).toThrow(StorageError);
+      expect(failingStorage.write({ value: 5 })).toBe(false);
     } finally {
       Object.defineProperty(globalThis, "localStorage", {
         value: originalLocalStorage,
@@ -93,7 +93,7 @@ describe("createJsonStorage", () => {
     }
   });
 
-  it("throws StorageError with unknown message when write throws non-Error (line 29)", () => {
+  it("reports failure when localStorage throws a non-Error value", () => {
     const storage = makeStorage();
     const originalLocalStorage = globalThis.localStorage;
     Object.defineProperty(globalThis, "localStorage", {
@@ -112,7 +112,7 @@ describe("createJsonStorage", () => {
     });
 
     try {
-      expect(() => storage.write({ value: 5 })).toThrow(/unknown/);
+      expect(storage.write({ value: 5 })).toBe(false);
     } finally {
       Object.defineProperty(globalThis, "localStorage", {
         value: originalLocalStorage,

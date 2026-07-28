@@ -5,12 +5,25 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "happy-dom",
-    include: ["src/__tests__/**/*.test.ts"],
+    include: ["src/__tests__/**/*.test.{ts,tsx}"],
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],
-      include: ["src/core/**", "src/domain/**", "src/utils/**", "src/data/**"],
-      exclude: ["src/**/*.d.ts", "src/main.tsx", "src/App.tsx"],
+      /**
+       * All source, not just the pure layers. Restricting this to core/domain/utils/data
+       * produced a headline number that described the safest third of the app while the
+       * store, the hooks, and the worker bridge went unmeasured — which is exactly where
+       * the defects were found. A lower honest number is worth more than a high one that
+       * excludes the risky code.
+       */
+      include: ["src/**"],
+      exclude: [
+        "src/**/*.d.ts",
+        "src/main.tsx",
+        "src/App.tsx",
+        "src/shims/**",
+        "src/__tests__/**",
+      ],
     },
   },
   resolve: {

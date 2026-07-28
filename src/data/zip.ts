@@ -27,12 +27,6 @@ export async function createZip(
   );
 }
 
-export function toZipEntries(
-  artifacts: Array<{ outputName: string; blob: Blob }>,
-): ZipEntry[] {
-  return artifacts.map((item) => ({ name: item.outputName, blob: item.blob }));
-}
-
 export function artifactsAsZipEntries(
   artifacts: ConvertedArtifact[],
 ): ZipEntry[] {

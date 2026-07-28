@@ -1,53 +1,7 @@
-import { MEMORY_LIMITS } from "@core/constants";
-import {
-  estimateMemoryUsage,
-  shouldUseStreaming,
-} from "@data/streamingConverter";
+import { estimateMemoryUsage } from "@data/memoryEstimate";
 import { describe, expect, it } from "vitest";
 
-describe("StreamingConverter", () => {
-  describe("shouldUseStreaming", () => {
-    it("returns false for small files", async () => {
-      const smallFile = new File(
-        [new ArrayBuffer(10 * 1024 * 1024)],
-        "small.jpg",
-        { type: "image/jpeg" },
-      );
-      const result = await shouldUseStreaming(smallFile, "webp");
-      expect(result).toBe(false);
-    });
-
-    it("returns false for large files to keep conversion behavior consistent", async () => {
-      const largeFile = new File(
-        [new ArrayBuffer(60 * 1024 * 1024)],
-        "large.jpg",
-        { type: "image/jpeg" },
-      );
-      const result = await shouldUseStreaming(largeFile, "webp");
-      expect(result).toBe(false);
-    });
-
-    it("does not switch pipeline at the large file warning boundary", async () => {
-      const boundaryFile = new File(
-        [new ArrayBuffer(MEMORY_LIMITS.LARGE_FILE_WARNING_THRESHOLD + 1)],
-        "boundary.jpg",
-        { type: "image/jpeg" },
-      );
-      const result = await shouldUseStreaming(boundaryFile, "webp");
-      expect(result).toBe(false);
-    });
-
-    it("returns false for AVIF even with large files", async () => {
-      const largeFile = new File(
-        [new ArrayBuffer(60 * 1024 * 1024)],
-        "large.jpg",
-        { type: "image/jpeg" },
-      );
-      const result = await shouldUseStreaming(largeFile, "avif");
-      expect(result).toBe(false);
-    });
-  });
-
+describe("memory estimate", () => {
   describe("estimateMemoryUsage — format multiplier branches", () => {
     it("uses 12x multiplier for AVIF/HEIC (ftyp box at offset 4 — line 44)", async () => {
       const fileSize = 1 * 1024 * 1024;
@@ -145,11 +99,9 @@ describe("StreamingConverter", () => {
     });
 
     it("recommends rejection for moderately large supported files", async () => {
-      const file = new File(
-        [new ArrayBuffer(31 * 1024 * 1024)],
-        "large.webp",
-        { type: "image/webp" },
-      );
+      const file = new File([new ArrayBuffer(31 * 1024 * 1024)], "large.webp", {
+        type: "image/webp",
+      });
       const estimate = await estimateMemoryUsage(file);
 
       expect(estimate.isSafe).toBe(false);

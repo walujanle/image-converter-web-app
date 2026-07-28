@@ -35,10 +35,9 @@ describe("installAppCache", () => {
     const localUnregister = vi.fn().mockResolvedValue(true);
     const otherUnregister = vi.fn().mockResolvedValue(true);
     const cacheDelete = vi.fn().mockResolvedValue(true);
-    const cacheKeys = vi.fn().mockResolvedValue([
-      "image-converter-web-app-old",
-      "unrelated-cache",
-    ]);
+    const cacheKeys = vi
+      .fn()
+      .mockResolvedValue(["image-converter-web-app-old", "unrelated-cache"]);
 
     Object.defineProperty(globalThis, "navigator", {
       value: {

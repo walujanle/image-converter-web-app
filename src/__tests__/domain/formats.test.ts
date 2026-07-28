@@ -1,8 +1,4 @@
-import {
-  getMimeForFormat,
-  supportsLosslessMode,
-  usesQuality,
-} from "@domain/formats";
+import { supportsLosslessMode, usesQuality } from "@domain/formats";
 import { describe, expect, it } from "vitest";
 
 describe("usesQuality", () => {
@@ -23,13 +19,3 @@ describe("supportsLosslessMode", () => {
     expect(supportsLosslessMode("png")).toBe(false));
 });
 
-describe("getMimeForFormat", () => {
-  it("returns correct MIME for jpeg", () =>
-    expect(getMimeForFormat("jpeg")).toBe("image/jpeg"));
-  it("returns correct MIME for webp", () =>
-    expect(getMimeForFormat("webp")).toBe("image/webp"));
-  it("returns correct MIME for avif", () =>
-    expect(getMimeForFormat("avif")).toBe("image/avif"));
-  it("returns correct MIME for png", () =>
-    expect(getMimeForFormat("png")).toBe("image/png"));
-});

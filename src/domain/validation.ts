@@ -1,12 +1,17 @@
 import {
   ACCEPTED_INPUT_MIME,
+  DECODE_MULTIPLIER_BY_MIME,
   DEFAULT_BATCH_SIZE,
+  DEFAULT_DECODE_MULTIPLIER,
   MAGIC_BYTES,
   MAX_BATCH_SIZE,
   MAX_CONCURRENCY,
   MAX_FILE_SIZE_BYTES,
+  MAX_RESIZE_DIMENSION,
+  MEMORY_LIMITS,
   MIN_BATCH_SIZE,
   MIN_CONCURRENCY,
+  PEAK_COPY_FACTOR,
   PRESET_SCHEMA_VERSION,
   SUPPORTED_OUTPUT_FORMATS,
 } from "@core/constants";
@@ -23,13 +28,44 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
+function toMegabytes(bytes: number): string {
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export function assertFileSize(file: File): void {
   if (file.size <= 0) {
     throw new InvalidFileError("File is empty");
   }
   if (file.size > MAX_FILE_SIZE_BYTES) {
     throw new InvalidFileError(
-      `File exceeds maximum size of ${MAX_FILE_SIZE_BYTES} bytes`,
+      `File is ${toMegabytes(file.size)}, above the ${toMegabytes(MAX_FILE_SIZE_BYTES)} limit the browser engine can convert`,
+    );
+  }
+}
+
+/**
+ * Applies the peak-memory model at add time, so a file the engine cannot hold is
+ * refused with its real reason instead of being queued and failing later once a
+ * worker picks it up. `detectedMime` comes from the magic-byte pass, so the
+ * multiplier reflects the real container rather than a declared type.
+ *
+ * `useConverter` re-checks before conversion; that remains the guarantee. This is
+ * the early exit that makes the queue honest about what it accepted.
+ */
+export function assertMemoryBudget(
+  sizeBytes: number,
+  detectedMime: string | null,
+): void {
+  const multiplier =
+    (detectedMime ? DECODE_MULTIPLIER_BY_MIME[detectedMime] : undefined) ??
+    DEFAULT_DECODE_MULTIPLIER;
+  const estimatedPeak = sizeBytes * multiplier * PEAK_COPY_FACTOR;
+  if (estimatedPeak >= MEMORY_LIMITS.MAX_SAFE_ARRAY_BUFFER_SIZE) {
+    const limit = Math.floor(
+      MEMORY_LIMITS.MAX_SAFE_ARRAY_BUFFER_SIZE / (multiplier * PEAK_COPY_FACTOR),
+    );
+    throw new InvalidFileError(
+      `File is ${toMegabytes(sizeBytes)}; this format decodes to more memory than the browser engine can hold, so the limit for it is ${toMegabytes(limit)}`,
     );
   }
 }
@@ -121,6 +157,7 @@ export async function validateImageFile(file: File): Promise<void> {
         `File type mismatch: declared ${declared}, detected ${magic}`,
       );
     }
+    assertMemoryBudget(file.size, magic);
     return;
   }
   if (declared && isAcceptedMime(declared)) {
@@ -129,6 +166,29 @@ export async function validateImageFile(file: File): Promise<void> {
     );
   }
   throw new InvalidFileError(`Unsupported file type: ${declared || "unknown"}`);
+}
+
+/**
+ * Mirrors the engine's pixel budget so an oversized image is reported per file, before
+ * bytes are read and a worker is occupied. The engine enforces the same limit; this is
+ * an early exit, not the guarantee.
+ */
+export function assertPixelBudget(width: number, height: number): void {
+  if (!Number.isFinite(width) || !Number.isFinite(height)) return;
+  if (width <= 0 || height <= 0) return;
+  if (
+    width > MEMORY_LIMITS.MAX_IMAGE_DIMENSION ||
+    height > MEMORY_LIMITS.MAX_IMAGE_DIMENSION
+  ) {
+    throw new ValidationError(
+      `Image is ${width}x${height}, which exceeds the ${MEMORY_LIMITS.MAX_IMAGE_DIMENSION} px limit on a single side`,
+    );
+  }
+  if (width * height > MEMORY_LIMITS.MAX_IMAGE_PIXELS) {
+    throw new ValidationError(
+      `Image is ${width}x${height}, which exceeds the ${MEMORY_LIMITS.MAX_IMAGE_PIXELS} pixel budget the browser engine can hold`,
+    );
+  }
 }
 
 export function validateCropPercent(crop: CropPercent): void {
@@ -181,16 +241,20 @@ export function validateSettings(settings: ConverterSettings): void {
     if (
       !Number.isFinite(settings.resizeWidth) ||
       settings.resizeWidth < 0 ||
-      settings.resizeWidth > 7680
+      settings.resizeWidth > MAX_RESIZE_DIMENSION
     ) {
-      throw new ValidationError("Resize width must be between 0 and 7680");
+      throw new ValidationError(
+        `Resize width must be between 0 and ${MAX_RESIZE_DIMENSION}`,
+      );
     }
     if (
       !Number.isFinite(settings.resizeHeight) ||
       settings.resizeHeight < 0 ||
-      settings.resizeHeight > 7680
+      settings.resizeHeight > MAX_RESIZE_DIMENSION
     ) {
-      throw new ValidationError("Resize height must be between 0 and 7680");
+      throw new ValidationError(
+        `Resize height must be between 0 and ${MAX_RESIZE_DIMENSION}`,
+      );
     }
   }
   if (typeof settings.pngCompressed !== "boolean") {
@@ -285,8 +349,8 @@ function parseSettings(raw: Record<string, unknown>): ConverterSettings {
         ? raw.cropEnabled
         : hasCropValues(parsedCrop),
     crop: parsedCrop,
-    resizeWidth: clamp(Number(raw.resizeWidth), 0, 7680),
-    resizeHeight: clamp(Number(raw.resizeHeight), 0, 7680),
+    resizeWidth: clamp(Number(raw.resizeWidth), 0, MAX_RESIZE_DIMENSION),
+    resizeHeight: clamp(Number(raw.resizeHeight), 0, MAX_RESIZE_DIMENSION),
     resizeEnabled: raw.resizeEnabled === true,
     resizeLockAspectRatio: raw.resizeLockAspectRatio !== false,
     prefix: typeof raw.prefix === "string" ? raw.prefix : "",
@@ -300,6 +364,10 @@ function parseSettings(raw: Record<string, unknown>): ConverterSettings {
     ),
     keepMetadata: raw.keepMetadata === true,
     compressionMode: raw.compressionMode === "lossless" ? "lossless" : "lossy",
+    intent:
+      raw.intent === "Archive" || raw.intent === "Social"
+        ? raw.intent
+        : "Balanced",
     pngCompressed: raw.pngCompressed === true,
     autoSuffix: raw.autoSuffix === true,
     generateLog,

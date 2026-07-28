@@ -78,9 +78,11 @@ describe("downloadBlob", () => {
     vi.spyOn(document.body, "appendChild").mockImplementation(
       (() => {}) as unknown as typeof document.body.appendChild,
     );
-    const removeSpy = vi.spyOn(document.body, "removeChild").mockImplementation(
-      (() => {}) as unknown as typeof document.body.removeChild,
-    );
+    const removeSpy = vi
+      .spyOn(document.body, "removeChild")
+      .mockImplementation(
+        (() => {}) as unknown as typeof document.body.removeChild,
+      );
 
     expect(() => downloadBlob(blob, "test.txt")).toThrow(clickError);
     expect(removeSpy).toHaveBeenCalledWith(mockAnchor);

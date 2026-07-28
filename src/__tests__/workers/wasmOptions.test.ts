@@ -1,5 +1,8 @@
 import { DEFAULT_SETTINGS } from "@core/constants";
-import { createWasmConvertOptions, mapToWasmFormat } from "@workers/wasmOptions";
+import {
+  createWasmConvertOptions,
+  mapToWasmFormat,
+} from "@workers/wasmOptions";
 import { describe, expect, it } from "vitest";
 
 describe("mapToWasmFormat", () => {
@@ -56,5 +59,27 @@ describe("createWasmConvertOptions", () => {
         compressionMode: "lossless",
       }).lossless,
     ).toBe(false);
+  });
+
+  it("forwards the encode intent to the engine", () => {
+    expect(createWasmConvertOptions(DEFAULT_SETTINGS).intent).toBe("Balanced");
+
+    for (const intent of ["Balanced", "Archive", "Social"] as const) {
+      expect(
+        createWasmConvertOptions({ ...DEFAULT_SETTINGS, intent }).intent,
+      ).toBe(intent);
+    }
+  });
+
+  it("sends the raw quality and lets the engine apply the Social cap", () => {
+    // The cap lives in one place — the engine — so the UI never has to re-derive it.
+    const options = createWasmConvertOptions({
+      ...DEFAULT_SETTINGS,
+      quality: 1,
+      intent: "Social",
+    });
+
+    expect(options.quality).toBe(100);
+    expect(options.intent).toBe("Social");
   });
 });

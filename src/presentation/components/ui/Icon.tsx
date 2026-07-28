@@ -1,4 +1,12 @@
-import { type SVGProps } from "react";
+/**
+ * Every icon here is decorative: `baseProps` sets `aria-hidden` and `focusable={false}`
+ * on all of them, and the controls that use them carry their own accessible names. The
+ * lint rule cannot see those attributes because they arrive through a spread, so it is
+ * disabled for this file rather than satisfied with `<title>` elements that would make
+ * screen readers announce the same control twice.
+ */
+// biome-ignore-all lint/a11y/noSvgWithoutTitle: decorative icons, see above
+import type { SVGProps } from "react";
 
 type IconProps = SVGProps<SVGSVGElement>;
 
@@ -90,15 +98,6 @@ export function PackageIcon(props: IconProps) {
   );
 }
 
-export function SaveIcon(props: IconProps) {
-  return (
-    <svg {...baseProps(props)}>
-      <path d="M5 5h11l3 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" />
-      <path d="M7 5v5h9V5" />
-      <path d="M7 15h10v6H7z" />
-    </svg>
-  );
-}
 
 export function SettingsIcon(props: IconProps) {
   return (
@@ -117,18 +116,6 @@ export function XIcon(props: IconProps) {
   );
 }
 
-export function ListIcon(props: IconProps) {
-  return (
-    <svg {...baseProps(props)}>
-      <line x1="8" y1="6" x2="21" y2="6" />
-      <line x1="8" y1="12" x2="21" y2="12" />
-      <line x1="8" y1="18" x2="21" y2="18" />
-      <line x1="3" y1="6" x2="3.01" y2="6" />
-      <line x1="3" y1="12" x2="3.01" y2="12" />
-      <line x1="3" y1="18" x2="3.01" y2="18" />
-    </svg>
-  );
-}
 
 export function BookmarkIcon(props: IconProps) {
   return (
@@ -138,13 +125,6 @@ export function BookmarkIcon(props: IconProps) {
   );
 }
 
-export function WifiOffIcon(props: IconProps) {
-  return (
-    <svg {...baseProps(props)}>
-      <path d="M1 1l22 22M16.7 16.7A8.3 8.3 0 0 0 19 12c.34 0 .67.02 1 .06M5 12a8.3 8.3 0 0 1 2.3-5.7M12 12v.01M8.5 8.5A12 12 0 0 1 21 16M2 16a12 12 0 0 1 3.5-4.5" />
-    </svg>
-  );
-}
 
 export function RefreshIcon(props: IconProps) {
   return (
@@ -155,13 +135,6 @@ export function RefreshIcon(props: IconProps) {
   );
 }
 
-export function CloseIcon(props: IconProps) {
-  return (
-    <svg {...baseProps(props)}>
-      <path d="M18 6L6 18M6 6l12 12" />
-    </svg>
-  );
-}
 
 export function SlidersIcon(props: IconProps) {
   return (

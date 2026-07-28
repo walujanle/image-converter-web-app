@@ -1,9 +1,15 @@
-import { StorageError } from "@core/errors";
 import { logger } from "@utils/logger";
 
 export interface StorageAdapter<T> {
   read(): T | null;
-  write(value: T): void;
+  /**
+   * Persists `value`, returning whether it reached storage. Never throws: storage can
+   * be full, disabled by policy, or unavailable in private browsing, and none of those
+   * should take the app down. Losing persistence degrades the session to in-memory
+   * settings, which is the documented behaviour. Callers that genuinely need to know
+   * can check the result; most correctly ignore it.
+   */
+  write(value: T): boolean;
   clear(): void;
 }
 
@@ -25,13 +31,16 @@ export function createJsonStorage<T>(
         return null;
       }
     },
-    write(value: T): void {
+    write(value: T): boolean {
       try {
         localStorage.setItem(key, JSON.stringify(value));
+        return true;
       } catch (err) {
-        throw new StorageError(
-          `Unable to persist ${key}: ${err instanceof Error ? err.message : "unknown"}`,
-        );
+        logger.warn("Value could not be persisted", {
+          storageKey: key,
+          errorName: err instanceof Error ? err.name : "UnknownError",
+        });
+        return false;
       }
     },
     clear(): void {

@@ -12,6 +12,12 @@ export interface EngineInstallState {
 
 const READY_HIDE_DELAY_MS = 5_000;
 const FAILED_HIDE_DELAY_MS = 8_000;
+
+/**
+ * Deliberately longer than `WORKER_WARMUP_TIMEOUT_MS` in `workerClient`, so the worker
+ * gets to time out and restart on its own terms before the UI gives up on it. If these
+ * ever cross, the toast reports failure while a healthy restart is still in progress.
+ */
 const WARMUP_TIMEOUT_MS = 15_000;
 const CACHE_TIMEOUT_MS = 15_000;
 
@@ -109,7 +115,8 @@ export function useEngineInstall(
         setState({
           phase: "failed",
           title: "Converter engine will load on demand",
-          message: "Background installation failed, but conversion can still initialize when used.",
+          message:
+            "Background installation failed, but conversion can still initialize when used.",
           visible: true,
         });
         hideAfter(FAILED_HIDE_DELAY_MS);

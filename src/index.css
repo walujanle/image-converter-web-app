@@ -1,3 +1,10 @@
+/**
+ * Two rules are disabled for this file, both for the same reason: the motion resets at
+ * the bottom exist to defeat animation declared anywhere else, including Tailwind
+ * utilities. `!important` and universal selectors are the mechanism, not an oversight.
+ */
+/* biome-ignore-all lint/complexity/noImportantStyles: motion resets must win */
+/* biome-ignore-all lint/style/noDescendingSpecificity: universal selectors are intended */
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));

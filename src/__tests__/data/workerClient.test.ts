@@ -22,6 +22,7 @@ describe("ConverterWorker", () => {
 
     class MockWorker {
       constructor() {
+        // biome-ignore lint/correctness/noConstructorReturn: the mock replaces the Worker instance itself, so the test can inspect it after construction
         return workerMock;
       }
     }

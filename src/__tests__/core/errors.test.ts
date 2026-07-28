@@ -2,9 +2,7 @@ import {
   AppError,
   ConversionError,
   InvalidFileError,
-  StorageError,
   toErrorMessage,
-  UnsupportedFormatError,
   ValidationError,
 } from "@core/errors";
 import { describe, expect, it } from "vitest";
@@ -26,24 +24,6 @@ describe("InvalidFileError", () => {
     expect(err.name).toBe("InvalidFileError");
     expect(err).toBeInstanceOf(AppError);
     expect(err).toBeInstanceOf(Error);
-  });
-});
-
-describe("UnsupportedFormatError", () => {
-  it("has correct code and name", () => {
-    const err = new UnsupportedFormatError("bad format");
-    expect(err.code).toBe("E_UNSUPPORTED_FORMAT");
-    expect(err.name).toBe("UnsupportedFormatError");
-    expect(err).toBeInstanceOf(AppError);
-  });
-});
-
-describe("StorageError", () => {
-  it("has correct code and name", () => {
-    const err = new StorageError("storage failed");
-    expect(err.code).toBe("E_STORAGE");
-    expect(err.name).toBe("StorageError");
-    expect(err).toBeInstanceOf(AppError);
   });
 });
 

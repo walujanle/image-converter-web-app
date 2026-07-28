@@ -1,7 +1,11 @@
 import { MAX_CONCURRENCY } from "@core/constants";
 import { ConversionError } from "@core/errors";
 import { logger } from "@utils/logger";
-import type { ConvertOptions, ConvertResult, WarmupResult } from "./workerClient";
+import type {
+  ConvertOptions,
+  ConvertResult,
+  WarmupResult,
+} from "./workerClient";
 import { ConverterWorker } from "./workerClient";
 
 interface PooledWorker {

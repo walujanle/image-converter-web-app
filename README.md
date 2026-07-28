@@ -2,7 +2,7 @@
 
 A browser-native image converter for batch image processing. Files are processed locally in the browser with Web Workers and the `@walujanle/image-converter-wasm` Rust/WebAssembly package. This repository does not include an upload API.
 
-**Current project version**: `1.0.3 - Stable Version`
+**Current project version**: `1.1.1 - Stable Version` (feature-complete; maintained as an archive)
 
 ## What It Does
 
@@ -15,18 +15,20 @@ A browser-native image converter for batch image processing. Files are processed
 - Applies memory checks before unsafe conversions.
 - Supports crop, resize, quality controls, WebP lossless mode, PNG optimization toggle, filename transforms, auto suffix, dataset logs, presets, and ZIP download with lazy-loaded ZIP packaging.
 - Keeps simple and advanced modes independent with separate queues, settings, and persisted settings.
+- Lets a converted image be converted again at different settings without removing and re-adding the file, per image or for the whole batch.
 - Can preserve supported metadata when enabled; coverage depends on the selected output format.
 
 ## Tech Stack
 
 - React 19
-- TypeScript 5.8
+- TypeScript 6
+- Node 24 LTS
 - Vite 8
 - Bun
 - Zustand
 - Tailwind CSS 4
 - Web Workers
-- `@walujanle/image-converter-wasm` Rust/WASM image engine package
+- `@walujanle/image-converter-wasm` 1.1.0 Rust/WASM image engine package
 - JSZip
 - Biome
 - Vitest
@@ -67,7 +69,8 @@ bun run preview
 
 Detailed documentation lives in `docs/`.
 
-- **[Documentation Index](./docs/README.md)**: documentation map, status, source-of-truth files, and documentation policy.
+- **[Documentation Index](./docs/README.md)**: documentation map, status, validation baseline, source-of-truth files, and archival notes.
+- **[Deployment Requirements](./docs/deployment.md)**: required response headers, the CSP, per-host configuration, and rebuilding from the archive.
 - **[Architecture Guide](./docs/architecture.md)**: layers, data flow, worker model, cache model, validation, metadata, accessibility, and risks.
 - **[Developer and AI Continuation Guide](./docs/developer-guide.md)**: code map, internal API notes, workflows, testing strategy, extension points, and continuation context.
 - **[Changelog](./CHANGELOG.md)**: stable release notes.
@@ -106,7 +109,8 @@ file selection
 
 - Image conversion is local-first in the browser.
 - The repository has no upload API, cookies, or first-party analytics code.
-- Production static headers in `public/_headers` include HSTS, Referrer-Policy, Permissions-Policy, nosniff, frame denial, COOP/COEP, and CORP directives for hosts that support that file.
+- Production static headers in `public/_headers` include a Content-Security-Policy, HSTS, Referrer-Policy, Permissions-Policy, nosniff, frame denial, COOP/COEP, and CORP directives.
+- **`public/_headers` uses Netlify/Cloudflare-Pages syntax and is ignored silently by other hosts.** GitHub Pages cannot serve these headers at all. See [Deployment Requirements](./docs/deployment.md) before deploying or migrating hosts.
 - File validation checks declared MIME, binary signatures, and ISO BMFF brands where supported.
 - Large or unsafe images may be rejected before conversion.
 - Metadata preservation is opt-in because metadata can include private information such as location, camera, author, or editing history.
@@ -119,8 +123,9 @@ Full WCAG conformance still requires manual assistive technology testing and aut
 
 ## Current Limits
 
-- Separate chunked streaming conversion is disabled; conversions use the worker pipeline after memory checks.
-- Large files can be rejected when estimated browser memory usage is unsafe.
+- Separate chunked streaming conversion does not exist; conversions use the worker pipeline after memory checks.
+- **Maximum input size is about 10.7 MB for JPEG and WebP, and about 7.1 MB for PNG, AVIF, and HEIC.** The limit is derived from a peak-memory model rather than chosen, because the browser engine holds the encoded input, the decoded frame, and the output at once. Oversized files are now rejected when you add them, with the real limit for that format in the message. Earlier versions advertised a 256 MB limit and then failed the conversion instead.
+- Images above 8192 x 8192 pixels are rejected. The engine cannot hold a larger decoded frame on a 32-bit WebAssembly heap, so this is a hard limit rather than a tuning choice.
 - AVIF output has limited metadata preservation compared with JPEG, PNG, and WebP.
 - GIF and BMP input are not part of the current Rust/WASM image engine contract.
 - Resize controls are available in advanced mode only with optional aspect ratio lock. Maximum resize input is 7680 px.
@@ -133,18 +138,28 @@ Full WCAG conformance still requires manual assistive technology testing and aut
 
 ## Validation Baseline
 
-Last verified on 2026-06-01:
+Last verified on 2026-07-28, against `@walujanle/image-converter-wasm` 1.1.0, TypeScript 6.0.3, Node 24.14.0, and Bun 1.3.14:
 
-- `bun run lint`: passed.
+- `bun run lint`: passed, on Biome's `recommended` preset.
 - `bun run typecheck`: passed.
-- `bun run test`: 276 tests passed across 21 test files.
-- `bun run test:coverage`: passed.
+- `bun run test`: 280 tests passed across 20 test files.
+- `bun run test:coverage`: passed, 42.14% statements and 40.54% branches, measured across all of `src/`.
 - `bun run audit`: no vulnerabilities found.
 - `bun run build`: passed.
 
+The coverage figure is lower than 1.1.0's because it is now measured honestly. Coverage
+previously excluded the store, hooks, components, and worker bridge, reporting 96.57%
+over the pure layers alone. Nothing stopped being tested; the denominator more than
+doubled. See the [Documentation Index](./docs/README.md) for the full explanation.
+
 ## Stable Status
 
-The source project is ready for `1.0.3` stable from a functional web-app standpoint. Legal compliance certification, full WCAG certification, and production header verification still depend on the final deployment environment and operational controls.
+The project is feature-complete and maintained as an archive. `1.1.1` is an audit release:
+no new features, two data-loss fixes, an honest set of quality gates, and documentation
+corrected against the source.
+
+Legal compliance certification, full WCAG certification, and production header
+verification still depend on the final deployment environment and operational controls.
 
 ## License
 

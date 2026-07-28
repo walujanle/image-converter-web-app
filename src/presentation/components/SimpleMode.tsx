@@ -1,9 +1,20 @@
 import type { BatchItem, ConverterSettings, OutputFormat } from "@core/types";
 import { useBatchDownload } from "@presentation/hooks/useBatchDownload";
+import {
+  isResettable,
+  isStartable,
+} from "@presentation/store/converterStore";
 import { useCallback, useEffect, useMemo } from "react";
 import { ImageQueue } from "./ImageQueue";
 import { Button } from "./ui/Button";
-import { DownloadIcon, PackageIcon, PlayIcon, StopIcon } from "./ui/Icon";
+import { CARD_SURFACE } from "./ui/surface";
+import {
+  DownloadIcon,
+  PackageIcon,
+  PlayIcon,
+  RefreshIcon,
+  StopIcon,
+} from "./ui/Icon";
 import { Select } from "./ui/Select";
 import { Toggle } from "./ui/Toggle";
 
@@ -15,37 +26,29 @@ interface SimpleModeProps {
   onConvert: () => void;
   onCancel: () => void;
   onRemoveItem: (id: string) => void;
+  onResetItem: (id: string) => void;
+  onResetFinished: () => void;
   onAddItems: (sources: import("@core/types").SourceFile[]) => void;
 }
 
 type QualityLevel = "low" | "medium" | "high" | "ultra";
 
-const QUALITY_PRESETS: Record<OutputFormat, Record<QualityLevel, number>> = {
-  jpeg: {
-    low: 0.25,
-    medium: 0.5,
-    high: 0.75,
-    ultra: 1.0,
-  },
-  webp: {
-    low: 0.25,
-    medium: 0.5,
-    high: 0.75,
-    ultra: 1.0,
-  },
-  avif: {
-    low: 0.25,
-    medium: 0.5,
-    high: 0.75,
-    ultra: 1.0,
-  },
-  png: {
-    low: 1.0,
-    medium: 1.0,
-    high: 1.0,
-    ultra: 1.0,
-  },
+const QUALITY_STEPS: Record<QualityLevel, number> = {
+  low: 0.25,
+  medium: 0.5,
+  high: 0.75,
+  ultra: 1.0,
 };
+
+/**
+ * PNG encodes losslessly, so the Quality panel is not rendered for it and its quality is
+ * pinned to the top of the scale rather than left wherever the previous format put it.
+ * Every lossy format shares one scale — they were spelled out as separate identical
+ * tables before, which read like a per-format decision that was never actually made.
+ */
+function qualityFor(format: OutputFormat, level: QualityLevel): number {
+  return format === "png" ? QUALITY_STEPS.ultra : QUALITY_STEPS[level];
+}
 
 const QUALITY_OPTIONS: Array<{
   level: QualityLevel;
@@ -66,6 +69,8 @@ export function SimpleMode({
   onConvert,
   onCancel,
   onRemoveItem,
+  onResetItem,
+  onResetFinished,
   onAddItems,
 }: SimpleModeProps) {
   const { downloadAll, downloadBatch, isZipping, zipProgress } =
@@ -83,33 +88,30 @@ export function SimpleMode({
 
   const currentQualityLevel = useMemo((): QualityLevel => {
     const quality = settings.quality;
-    const presets = QUALITY_PRESETS[settings.format];
-
-    if (quality <= presets.low) return "low";
-    if (quality <= presets.medium) return "medium";
-    if (quality <= presets.high) return "high";
+    if (quality <= QUALITY_STEPS.low) return "low";
+    if (quality <= QUALITY_STEPS.medium) return "medium";
+    if (quality <= QUALITY_STEPS.high) return "high";
     return "ultra";
-  }, [settings.quality, settings.format]);
+  }, [settings.quality]);
 
   const handleFormatChange = (format: OutputFormat) => {
-    const defaultQuality = QUALITY_PRESETS[format].medium;
     onSettingsChange({
       format,
-      quality: defaultQuality,
+      quality: qualityFor(format, "medium"),
       compressionMode: format === "png" ? "lossless" : "lossy",
     });
   };
 
   const handleQualityChange = (level: QualityLevel) => {
-    const quality = QUALITY_PRESETS[settings.format][level];
     onSettingsChange({
-      quality,
+      quality: qualityFor(settings.format, level),
       compressionMode: settings.format === "png" ? "lossless" : "lossy",
     });
   };
 
   const hasItems = items.length > 0;
-  const canConvert = hasItems && !isRunning;
+  const hasPending = items.some(isStartable);
+  const canConvert = hasPending && !isRunning;
   const allDone = hasItems && items.every((item) => item.status === "done");
 
   const doneItems = useMemo(
@@ -117,9 +119,15 @@ export function SimpleMode({
     [items],
   );
   const hasDownloadableItems = doneItems.length > 0;
+  const resettableCount = useMemo(
+    () => items.filter(isResettable).length,
+    [items],
+  );
 
   const handleClearAll = useCallback(() => {
-    items.forEach((item) => onRemoveItem(item.source.id));
+    for (const item of items) {
+      onRemoveItem(item.source.id);
+    }
   }, [items, onRemoveItem]);
 
   const handleDownloadCompleted = useCallback(async () => {
@@ -189,6 +197,24 @@ export function SimpleMode({
     );
   };
 
+  /**
+   * Returns finished images to the queue so the same files can be converted again at a
+   * different format or quality, instead of being removed and dropped back in.
+   */
+  const convertAgainButton =
+    resettableCount > 0 ? (
+      <Button
+        onClick={onResetFinished}
+        variant="secondary"
+        className="w-full"
+        leading={<RefreshIcon />}
+      >
+        {resettableCount > 1
+          ? `Convert Again (${resettableCount})`
+          : "Convert Again"}
+      </Button>
+    ) : null;
+
   return (
     <div className="grid gap-5 lg:grid-cols-2 lg:gap-6 xl:gap-8">
       <div className="order-2 flex flex-col gap-5 lg:order-1">
@@ -197,12 +223,13 @@ export function SimpleMode({
             items={items}
             compact={true}
             onRemoveItem={onRemoveItem}
+            onResetItem={onResetItem}
             onAddItems={onAddItems}
             onClear={handleClearAll}
           />
         </div>
 
-        <div className="rounded-3xl border border-white/80 bg-white/90 p-5 shadow-sm shadow-neutral-900/5 backdrop-blur-xl dark:border-white/10 dark:bg-neutral-950 sm:p-6">
+        <div className={`${CARD_SURFACE} p-5 sm:p-6`}>
           <Select
             label="Convert to"
             value={settings.format}
@@ -232,7 +259,7 @@ export function SimpleMode({
         </div>
 
         {settings.format !== "png" && (
-          <div className="rounded-3xl border border-white/80 bg-white/90 p-5 shadow-sm shadow-neutral-900/5 backdrop-blur-xl dark:border-white/10 dark:bg-neutral-950 sm:p-6">
+          <div className={`${CARD_SURFACE} p-5 sm:p-6`}>
             <h3 className="mb-3 block text-sm font-semibold text-neutral-800 dark:text-neutral-200">
               Quality
             </h3>
@@ -258,7 +285,7 @@ export function SimpleMode({
           </div>
         )}
 
-        <div className="rounded-3xl border border-white/80 bg-white/90 p-5 shadow-sm shadow-neutral-900/5 backdrop-blur-xl dark:border-white/10 dark:bg-neutral-950 sm:p-6">
+        <div className={`${CARD_SURFACE} p-5 sm:p-6`}>
           <div className="flex flex-col gap-3">
             {isRunning ? (
               <>
@@ -276,6 +303,7 @@ export function SimpleMode({
             ) : allDone ? (
               <>
                 {renderDownloadControls("primary", "Download")}
+                {convertAgainButton}
                 <Button
                   onClick={handleClearAll}
                   variant="ghost"
@@ -298,9 +326,9 @@ export function SimpleMode({
                     ? `${items.length} ${items.length === 1 ? "Image" : "Images"}`
                     : "Images"}
                 </Button>
-                {hasDownloadableItems && (
-                  renderDownloadControls("secondary", "Download Completed")
-                )}
+                {convertAgainButton}
+                {hasDownloadableItems &&
+                  renderDownloadControls("secondary", "Download Completed")}
               </>
             )}
           </div>
@@ -312,6 +340,7 @@ export function SimpleMode({
           items={items}
           compact={true}
           onRemoveItem={onRemoveItem}
+          onResetItem={onResetItem}
           onAddItems={onAddItems}
           onClear={handleClearAll}
         />

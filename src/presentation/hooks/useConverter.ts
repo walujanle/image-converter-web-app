@@ -4,14 +4,44 @@ import type {
   ConvertedArtifact,
   ConverterSettings,
 } from "@core/types";
-import { estimateMemoryUsage } from "@data/streamingConverter";
+import { estimateMemoryUsage } from "@data/memoryEstimate";
 import type { ConvertResult } from "@data/workerClient";
 import { WorkerPool } from "@data/workerPool";
 import { buildOutputName, ensureUniqueName } from "@domain/naming";
-import { useConverterStore } from "@presentation/store/converterStore";
+import { assertPixelBudget } from "@domain/validation";
+import {
+  isCancellable,
+  isStartable,
+  useConverterStore,
+} from "@presentation/store/converterStore";
 import { logger } from "@utils/logger";
 import { ConcurrencyQueue } from "@utils/queue";
 import { useCallback, useEffect, useMemo, useRef } from "react";
+
+export interface ActiveBatch {
+  token: number;
+  ids: Set<string>;
+}
+
+/**
+ * The stale-write guard. An async conversion callback may resolve long after the run it
+ * belongs to ended — the user cancelled, switched modes, or started a new batch — and
+ * writing its result then would resurrect an item the user already moved past.
+ *
+ * A write is allowed only when a batch is active, the callback carries that batch's
+ * token, and the item was part of it. The token is what makes a second `runBatch()`
+ * safe: the previous run's in-flight callbacks still hold the old number and are
+ * silently dropped.
+ */
+export function isActiveWrite(
+  active: ActiveBatch | null,
+  token: number,
+  id: string,
+): boolean {
+  if (!active) return false;
+  if (active.token !== token) return false;
+  return active.ids.has(id);
+}
 
 export function useConverter(): {
   runBatch: () => Promise<void>;
@@ -23,9 +53,7 @@ export function useConverter(): {
   const poolRef = useRef<WorkerPool | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const runTokenRef = useRef(0);
-  const activeBatchRef = useRef<{ token: number; ids: Set<string> } | null>(
-    null,
-  );
+  const activeBatchRef = useRef<ActiveBatch | null>(null);
 
   if (poolRef.current === null) {
     poolRef.current = new WorkerPool();
@@ -48,8 +76,7 @@ export function useConverter(): {
 
   const updateActiveItem = useCallback(
     (token: number, id: string, next: Partial<BatchItem>) => {
-      const active = activeBatchRef.current;
-      if (!active || active.token !== token || !active.ids.has(id)) return;
+      if (!isActiveWrite(activeBatchRef.current, token, id)) return;
       updateItem(id, next);
     },
     [updateItem],
@@ -93,9 +120,7 @@ export function useConverter(): {
       currentMode === "simple" ? state.simpleItems : state.advancedItems;
     const currentSettings =
       currentMode === "simple" ? state.simpleSettings : state.advancedSettings;
-    const pending = currentItems.filter(
-      (i) => i.status === "pending" || i.status === "failed",
-    );
+    const pending = currentItems.filter(isStartable);
     if (pending.length === 0) return;
 
     const controller = new AbortController();
@@ -126,6 +151,10 @@ export function useConverter(): {
             progress: 0,
           });
           try {
+            if (item.originalWidth && item.originalHeight) {
+              assertPixelBudget(item.originalWidth, item.originalHeight);
+            }
+
             const memoryEstimate = await estimateMemoryUsage(item.source.file);
             if (memoryEstimate.recommendation === "reject") {
               logger.warn(
@@ -191,7 +220,10 @@ export function useConverter(): {
       offset < pending.length && !controller.signal.aborted;
       offset += currentSettings.maxBatchSize
     ) {
-      const batch = pending.slice(offset, offset + currentSettings.maxBatchSize);
+      const batch = pending.slice(
+        offset,
+        offset + currentSettings.maxBatchSize,
+      );
       await Promise.allSettled(batch.map(runItem));
     }
 
@@ -202,12 +234,25 @@ export function useConverter(): {
     }
   }, [createArtifact, setRunning, updateActiveItem]);
 
+  /**
+   * Cancels the run and marks the work that did not finish.
+   *
+   * `active.ids` is the set captured at batch start, so it still contains items that
+   * completed while the batch ran. Those are skipped: every consumer of a conversion
+   * result gates on `done`, so flipping a finished item to `cancelled` would strand
+   * its artifact, and a later `resetItem()` would discard it outright.
+   */
   const cancelBatch = useCallback(() => {
     const active = activeBatchRef.current;
     abortRef.current?.abort();
     if (!active) return;
-    for (const id of active.ids) {
-      updateItem(id, { status: "cancelled" });
+    const state = useConverterStore.getState();
+    const items =
+      state.mode === "simple" ? state.simpleItems : state.advancedItems;
+    for (const item of items) {
+      if (!active.ids.has(item.source.id)) continue;
+      if (!isCancellable(item)) continue;
+      updateItem(item.source.id, { status: "cancelled" });
     }
   }, [updateItem]);
 

@@ -93,9 +93,17 @@ Important invariants:
 - Settings mutations operate only on the active mode.
 - Simple and advanced queues are separate.
 - `updateItem()` updates matching IDs in the active mode queue only.
+- `resetItem()` and `resetFinishedItems()` return items to `pending` so the same file can be converted again without being removed and re-added. `isResettable()` is the single predicate both use, and it covers exactly `done` and `cancelled` — the two states `runBatch` will not pick up on its own. `failed` is deliberately excluded because Start already retries it.
+- A reset drops the item's artifact and error but keeps its source and decoded dimensions. Dropping the artifact is load-bearing, not cleanup: `useConverter` builds its output-name uniqueness set from items that still hold artifacts, so a retained artifact would push the re-conversion onto a suffixed filename instead of replacing the original.
+- `resetItem()` refuses to touch an item in `processing`, so a reset cannot disturb an in-flight conversion.
+- Three exported predicates define the queue state machine and are the single source of truth for which control may act on which status:
+  - `isStartable()` — `pending` and `failed`. Start converts and retries.
+  - `isCancellable()` — `pending` and `processing`. Cancel marks only work still outstanding.
+  - `isResettable()` — `done` and `cancelled`. Convert again requeues terminal items.
+  `pending` satisfies the first two by design: Start is read when no batch is running, Cancel only for ids inside the batch in flight. `isResettable` is disjoint from both, and that disjointness is tested. Before 1.1.1 the cancel path marked every id captured at batch start, so images that finished mid-batch were flipped to `cancelled` and their artifacts became unreachable.
 - `referenceAspectRatio` is derived from queued images and used for resize calculations with aspect ratio lock enabled.
 - Batch files are not persisted.
-- Settings and presets use localStorage adapters and must degrade safely when storage is unavailable.
+- Settings and presets use localStorage adapters that degrade safely when storage is unavailable. `StorageAdapter.write()` returns a boolean and never throws: quota exhaustion, private browsing, and enterprise storage policy all degrade the session to in-memory settings rather than taking down the render tree. Before 1.1.1 it threw, and three of five call sites did not catch it.
 
 ## Conversion Orchestration
 
@@ -161,10 +169,16 @@ input bytes
 
 Important limits:
 
-- `MAX_FILE_SIZE_BYTES`: 256 MB.
+- `MAX_FILE_SIZE_BYTES`: derived, not declared. The peak-memory model gives ~10.7 MB
+  for JPEG/WebP; `assertMemoryBudget()` applies the stricter per-format limit (~7.1 MB
+  for PNG, AVIF, and HEIC) once the container is known from magic bytes. Before 1.1.1
+  this constant read 256 MB while the estimator rejected anything over ~10 MB, so the
+  queue accepted files it would later refuse.
 - `MAX_PRESET_IMPORT_SIZE_BYTES`: 1 MB.
-- `MEMORY_LIMITS.MAX_SAFE_ARRAY_BUFFER_SIZE`: 256 MB.
-- `MEMORY_LIMITS.MAX_IMAGE_DIMENSION`: 16384 px.
+- `MEMORY_LIMITS.MAX_SAFE_ARRAY_BUFFER_SIZE`: 256 MB. This is the budget the two
+  limits above are derived from, via `DECODE_MULTIPLIER_BY_MIME` and `PEAK_COPY_FACTOR`.
+- `MEMORY_LIMITS.MAX_IMAGE_DIMENSION`: 16384 px per side, matching the engine's own cap.
+- `MEMORY_LIMITS.MAX_IMAGE_PIXELS`: 8192 x 8192 pixels per decoded frame. This is the limit that actually binds, not the per-side cap, and it mirrors `MAX_IMAGE_PIXELS` in the engine. `assertPixelBudget()` applies it in `useConverter` whenever the item's dimensions are already known, so an oversized file fails with its own name attached rather than as a mid-batch engine error. The engine enforces the same limit regardless; the local check is an early exit, not the guarantee.
 - `MEMORY_LIMITS.LARGE_FILE_WARNING_THRESHOLD`: 30 MB.
 - Worker recycling threshold: 100 tasks.
 - Warmup timeout: 12 seconds in `ConverterWorker`.
@@ -173,15 +187,25 @@ Important limits:
 - HEIC/HEIF is input-only in the current Rust/WASM engine.
 - Dataset log generation (`dataset_log.txt`) and numbering are available for non-individual downloads when enabled; those downloads are packaged as ZIP files so the log can be delivered with the images.
 
-## Streaming Decision
+## Memory Model
 
-`src/data/streamingConverter.ts` remains as a memory-estimation facade.
+`src/data/memoryEstimate.ts` (named `streamingConverter.ts` before 1.1.1, when it still
+carried a disabled streaming flag) holds the peak-memory estimate.
 
-- `shouldUseStreaming()` intentionally returns `false`.
-- `estimateMemoryUsage()` estimates peak memory and returns `normal`, `caution`, or `reject`.
-- Large files are not routed into a separate chunked conversion path.
+Peak memory for one conversion is modelled as `fileSize x decodeMultiplier x PEAK_COPY_FACTOR`:
+the encoded input, the decoded RGBA frame, and the output buffer are live at once, so the
+factor is 3. The multiplier is 8 for JPEG and WebP, 12 for PNG, AVIF, and HEIC.
 
-One consistent conversion path is easier to validate, cancel, test, and reason about than two behaviorally different paths.
+The model is applied twice, from one shared table in `src/core/constants.ts`:
+
+- `assertMemoryBudget()` in `domain/validation.ts` runs at **add time**, using the MIME
+  already detected from magic bytes, so an unconvertible file is refused with its real
+  reason instead of sitting in the queue.
+- `estimateMemoryUsage()` runs again in `useConverter` before the worker call. This
+  remains the guarantee; the add-time check is an early exit.
+
+Separate chunked streaming conversion does not exist. One consistent conversion path is
+easier to validate, cancel, test, and reason about than two behaviorally different paths.
 
 ## File Validation Security
 
@@ -224,6 +248,7 @@ Security and privacy risks:
 - Metadata can contain GPS location, device identifiers, author fields, timestamps, and editing history.
 - `keepMetadata` must remain opt-in.
 - UI copy should explain the privacy tradeoff clearly.
+- `settings.intent` of `Social` asks the engine to strip GPS coordinates and camera/lens serial numbers before encoding, so metadata can be kept without carrying location or device identity. The stripping itself belongs to the engine; the web app only forwards the intent.
 
 ## Download And ZIP Model
 
@@ -282,7 +307,9 @@ Runtime security choices:
 - Content validation before conversion.
 - Filename sanitization before downloads.
 - Worker isolation for CPU-heavy work.
-- Production static headers in `public/_headers` define HSTS, Referrer-Policy, Permissions-Policy, nosniff, frame denial, COOP/COEP, CORP, and immutable cache directives for hosts that support static header files.
+- Production static headers in `public/_headers` define a Content-Security-Policy, HSTS, Referrer-Policy, Permissions-Policy, nosniff, frame denial, COOP/COEP, CORP, and immutable cache directives.
+- The CSP keeps `script-src 'self'` and needs two relaxations: `'wasm-unsafe-eval'` to compile the engine and `'unsafe-inline'` in `style-src` for Tailwind's injected styles. It is mirrored as `PRODUCTION_CSP` in `vite.config.ts` so `bun run preview` exercises the real policy, and was verified with an end-to-end conversion producing zero violation events.
+- **`public/_headers` is Netlify/Cloudflare-Pages syntax and is ignored silently everywhere else.** On an unsupported host the app ships with no security headers and possibly without the COOP/COEP isolation the engine needs. `docs/deployment.md` carries nginx, Apache, and Caddy equivalents and a post-deploy verification command. Re-check after any host migration.
 
 Compliance note:
 
@@ -327,7 +354,12 @@ bun run audit
 bun run build
 ```
 
-Latest known test result: 21 test files and 276 tests passing.
-Dependency audit found no vulnerabilities.
+Latest verified on 2026-07-28: **20 test files, 280 tests passing**; coverage **42.14%
+statements / 40.54% branches measured across all of `src/`**. Dependency audit found no
+vulnerabilities.
+
+The coverage figure replaced an earlier 96.57% that measured only the pure layers and
+excluded the store, hooks, components, and worker bridge. See `docs/README.md` for why
+the lower number is the more useful one.
 
 Do not claim legal compliance, full accessibility certification, or final deployment security from repository checks alone.

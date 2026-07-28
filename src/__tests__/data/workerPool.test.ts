@@ -24,6 +24,7 @@ describe("WorkerPool", () => {
           terminate: vi.fn(),
         };
         workerMocks.push(mock);
+        // biome-ignore lint/correctness/noConstructorReturn: the mock replaces the Worker instance itself, so the test can inspect it after construction
         return mock;
       }
     }

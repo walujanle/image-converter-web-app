@@ -36,6 +36,8 @@ export function HomePage() {
   const resetSettings = useConverterStore((s) => s.resetSettings);
   const addItems = useConverterStore((s) => s.addItems);
   const removeItem = useConverterStore((s) => s.removeItem);
+  const resetItem = useConverterStore((s) => s.resetItem);
+  const resetFinishedItems = useConverterStore((s) => s.resetFinishedItems);
   const clearItems = useConverterStore((s) => s.clearItems);
   const refreshReferenceAspectRatio = useConverterStore(
     (s) => s.refreshReferenceAspectRatio,
@@ -195,6 +197,7 @@ export function HomePage() {
             showSelect={mode === "advanced"}
             onSelect={selectAdvancedItem}
             onRemoveItem={removeItem}
+            onResetItem={resetItem}
             onAddItems={addItems}
             onClear={clearItems}
           />
@@ -204,6 +207,7 @@ export function HomePage() {
             isRunning={isRunning}
             onStart={runBatch}
             onCancel={cancelBatch}
+            onResetFinished={resetFinishedItems}
           />
         </div>
       )}
@@ -235,6 +239,8 @@ export function HomePage() {
               onConvert={runBatch}
               onCancel={cancelBatch}
               onRemoveItem={removeItem}
+              onResetItem={resetItem}
+              onResetFinished={resetFinishedItems}
               onAddItems={addItems}
             />
           </div>
@@ -248,6 +254,7 @@ export function HomePage() {
                   showSelect={mode === "advanced"}
                   onSelect={selectAdvancedItem}
                   onRemoveItem={removeItem}
+                  onResetItem={resetItem}
                   onAddItems={addItems}
                   onClear={clearItems}
                 />
@@ -257,6 +264,7 @@ export function HomePage() {
                   isRunning={isRunning}
                   onStart={runBatch}
                   onCancel={cancelBatch}
+                  onResetFinished={resetFinishedItems}
                 />
               </div>
               <div className="hidden lg:flex flex-col gap-4">
@@ -278,6 +286,7 @@ export function HomePage() {
                 showSelect={mode === "advanced"}
                 onSelect={selectAdvancedItem}
                 onRemoveItem={removeItem}
+                onResetItem={resetItem}
                 onAddItems={addItems}
                 onClear={clearItems}
               />
@@ -287,6 +296,7 @@ export function HomePage() {
                 isRunning={isRunning}
                 onStart={runBatch}
                 onCancel={cancelBatch}
+                onResetFinished={resetFinishedItems}
               />
             </div>
 

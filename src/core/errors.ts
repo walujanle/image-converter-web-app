@@ -17,22 +17,6 @@ export class InvalidFileError extends AppError {
   }
 }
 
-export class UnsupportedFormatError extends AppError {
-  constructor(message: string) {
-    super("E_UNSUPPORTED_FORMAT", message);
-    this.name = "UnsupportedFormatError";
-    Object.setPrototypeOf(this, UnsupportedFormatError.prototype);
-  }
-}
-
-export class StorageError extends AppError {
-  constructor(message: string) {
-    super("E_STORAGE", message);
-    this.name = "StorageError";
-    Object.setPrototypeOf(this, StorageError.prototype);
-  }
-}
-
 export class ValidationError extends AppError {
   constructor(message: string) {
     super("E_VALIDATION", message);

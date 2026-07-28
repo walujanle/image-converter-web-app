@@ -16,7 +16,7 @@ export function buildDatasetLog(
       : item.artifact.outputName;
     lines.push(line);
   }
-  const text = lines.join("\n") + "\n";
+  const text = `${lines.join("\n")}\n`;
   return new Blob([text], { type: "text/plain" });
 }
 

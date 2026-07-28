@@ -6,6 +6,7 @@ This directory is the documentation hub for Image Converter Web App.
 
 - **`architecture.md`**: System architecture, data flow, security model, worker model, cache model, state boundaries, risks, and extension points.
 - **`developer-guide.md`**: Code map, internal API notes, validation workflow, AI/developer continuation context, feature workflow, and critical project rules.
+- **`deployment.md`**: Required response headers, the CSP and why it needs `wasm-unsafe-eval`, per-host configuration, and how to rebuild from the archive.
 
 The root `README.md` is the public entry point for setup, features, commands, current limits, and links into this directory.
 
@@ -13,24 +14,51 @@ The root `CHANGELOG.md` records stable release notes.
 
 ## Project Status
 
-- **Version**: `1.0.3 - Stable Version` from `PROJECT_VERSION`.
-- **Package metadata**: `package.json` version is `1.0.3`.
+- **Version**: `1.1.1 - Stable Version` from `PROJECT_VERSION`.
+- **Package metadata**: `package.json` version is `1.1.1`.
 - **License**: `AGPL-3.0-only`.
 - **Runtime model**: Browser-native, local-first image conversion.
-- **Validation baseline**: Last verified with `bun run lint`, `bun run typecheck`, `bun run test`, `bun run test:coverage`, `bun run audit`, and `bun run build` on 2026-06-01.
-- **Test count**: 276 tests across 21 test files.
-- **Dependency audit**: `bun run audit` found no vulnerabilities.
+- **Maintenance posture**: feature-complete and archived. The feature set meets its intended use; changes should be limited to security fixes and dependency safety. See "Archival Notes" below.
+
+## Validation Baseline
+
+Last verified on **2026-07-28** against `@walujanle/image-converter-wasm` 1.1.0, TypeScript 6.0.3, Node 24.14.0, and Bun 1.3.14:
+
+| Command | Result |
+|---|---|
+| `bun run lint` | passed (Biome `recommended` preset) |
+| `bun run typecheck` | passed |
+| `bun run test` | passed — **280 tests across 20 test files** |
+| `bun run test:coverage` | passed — **42.14% statements, 40.54% branches** |
+| `bun run audit` | no vulnerabilities |
+| `bun run build` | passed |
+
+### Reading the coverage number
+
+**42% is the honest figure and it replaced a misleading 96.57%.** Coverage previously
+measured only `core/`, `domain/`, `utils/`, and `data/` — 672 statements, out of the
+1,658 the app had at the time — and reported a high percentage over that subset while
+the store, every hook, every component, and the worker bridge went unmeasured. Both defects fixed in this
+release lived in that unmeasured region.
+
+Coverage now includes all of `src/`. The percentage went down because the denominator
+grew, not because tests were removed. The pure layers that carry the security-relevant
+logic — `domain/validation.ts`, `data/workerPool.ts`, `data/workerClient.ts` — remain
+above 95%; React components are largely untested, which is a deliberate and disclosed
+limit, not a hidden one.
 
 ## Source Of Truth
 
-- **Dependencies and scripts**: `package.json`.
+- **Dependencies and scripts**: `package.json` (versions are pinned exactly; `bun.lock` is committed).
 - **Version label**: `PROJECT_VERSION`.
 - **Runtime limits**: `src/core/constants.ts`.
 - **Core contracts**: `src/core/types.ts`.
 - **Validation rules**: `src/domain/validation.ts`.
+- **Queue state machine**: the `isStartable` / `isCancellable` / `isResettable` predicates in `src/presentation/store/converterStore.ts`.
 - **Conversion orchestration**: `src/presentation/hooks/useConverter.ts`.
 - **Worker execution**: `src/data/workerPool.ts`, `src/data/workerClient.ts`, and `src/workers/converter.worker.ts`.
 - **Production asset cache**: generated from `vite.config.ts` and registered by `src/data/appCache.ts`.
+- **Response headers**: `public/_headers` and `docs/deployment.md`.
 - **WASM engine package**: `@walujanle/image-converter-wasm`.
 - **License text**: root `LICENSE`.
 - **Release notes**: root `CHANGELOG.md`.
@@ -41,13 +69,22 @@ The root `CHANGELOG.md` records stable release notes.
 
 The web app is licensed as `AGPL-3.0-only` to match the distributed WASM engine package. Do not change the web app back to a permissive license while this AGPL package remains part of the browser runtime.
 
+## Archival Notes
+
+This project is maintained as an archive. Things a future reader should know before touching it:
+
+- **Dependencies are pinned exactly.** `bun update` on an archived checkout invalidates the validation baseline above. If you must update, re-run every command in the table and record new numbers.
+- **Response headers are the fragile part.** The app itself is a static bundle that will keep working; the security posture depends entirely on the host serving `public/_headers` or an equivalent. Re-verify after any host migration — see `docs/deployment.md`.
+- **The file-size limit is derived, not chosen.** `MAX_FILE_SIZE_BYTES` is computed from the peak-memory model in `src/core/constants.ts`. Changing the model changes the limit; do not hardcode a new number over it.
+- **The queue state machine is the load-bearing invariant.** Three predicates in the store define which control may act on which status. They are tested for disjointness and coverage; a new status must be added to all three deliberately.
+
 ## Documentation Policy
 
 - Do not claim legal, security, compliance, or accessibility certification from source code alone.
 - Do not claim exact production bundle size unless a fresh build was run and the number is recorded.
 - Do not claim full WCAG conformance without manual assistive technology testing and automated accessibility checks.
-- Keep test counts synchronized with the latest successful `bun run test` output.
-- Keep streaming references precise: separate chunked streaming conversion is disabled; memory checks still run before worker conversion.
+- Keep test counts and coverage synchronized with the latest successful run, and state what coverage includes.
+- Keep streaming references precise: separate chunked streaming conversion was removed in 1.1.1; `src/data/memoryEstimate.ts` retains only the memory estimate that runs before worker conversion.
 - Keep duplicate documentation out of the root directory. Add new detailed docs here and link from the root `README.md`.
 
 ## Additional Information

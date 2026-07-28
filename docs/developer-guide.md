@@ -7,9 +7,10 @@ This guide is for developers and AI assistants continuing Image Converter Web Ap
 ## Quick Context
 
 - **Project**: Image Converter Web App.
-- **Version**: `1.0.3 - Stable Version`.
+- **Version**: `1.1.1 - Stable Version`.
 - **Type**: Browser-native image conversion app.
-- **Runtime**: React + TypeScript + Vite + Web Workers + `@walujanle/image-converter-wasm`.
+- **Runtime**: React + TypeScript + Vite + Web Workers + `@walujanle/image-converter-wasm` 1.1.0.
+- **Toolchain**: Node 24 LTS, TypeScript 6. TypeScript 7 is deliberately not used yet; the 7.x line is still settling and 6.x is the current stable target for this repo.
 - **State**: Zustand.
 - **Validation**: Bun scripts, TypeScript strict mode, Biome, Vitest.
 - **Production cache**: generated service worker from `vite.config.ts`, registered by `src/data/appCache.ts`.
@@ -52,14 +53,26 @@ bun run build
 
 ## Current Validation Baseline
 
-Last verified on 2026-06-01:
+Last verified on **2026-07-28** with Node 24.14.0, Bun 1.3.14, TypeScript 6.0.3, and
+`@walujanle/image-converter-wasm` 1.1.0:
 
-- `bun run lint`: passed.
+- `bun run lint`: passed, on Biome's `recommended` preset.
 - `bun run typecheck`: passed.
-- `bun run test`: passed with 21 test files and 276 tests.
-- `bun run test:coverage`: passed.
+- `bun run test`: passed with **20 test files and 280 tests**.
+- `bun run test:coverage`: passed — **42.14% statements, 40.54% branches, measured across all of `src/`**.
 - `bun run audit`: no vulnerabilities found.
 - `bun run build`: passed.
+
+Two of these numbers moved for reasons worth knowing before you compare them to an older
+copy of this file:
+
+- **Lint** previously ran with `"preset": "none"` and six rules enabled, so a passing
+  `bun run lint` meant very little. On the recommended preset it surfaced 33 real
+  diagnostics, all now fixed or suppressed with a written reason.
+- **Coverage** previously read 96.57% because it measured only `core/`, `domain/`,
+  `utils/`, and `data/`. It now measures all of `src/`. Nothing was untested that used to
+  be tested; the denominator grew from 672 statements to 1,658 on the same tree, and
+  reads 1,573 now that the dead modules are gone.
 
 This baseline is not a guarantee after future dependency or source changes. Re-run the relevant commands after changes.
 
@@ -77,10 +90,12 @@ This baseline is not a guarantee after future dependency or source changes. Re-r
 
 `src/domain/`
 
-- `validation.ts`: file validation, settings validation, crop validation, preset parsing, MIME/signature compatibility.
+- `validation.ts`: file validation, settings validation, crop validation, memory-budget check, preset parsing, MIME/signature compatibility.
 - `formats.ts`: output format capability helpers.
-- `crop.ts`: percentage crop to rectangle conversion.
 - `naming.ts`: filename sanitization, find/replace, prefixing, extension switching, collision handling, and optional auto suffix.
+
+`crop.ts` was removed in 1.1.1. Crop moved into the WASM engine and the module had no
+production call sites left — only tests, which were inflating the coverage figure.
 
 Domain code should stay pure. Do not add browser I/O, React, Zustand, or worker code here.
 
@@ -91,7 +106,7 @@ Domain code should stay pure. Do not add browser I/O, React, Zustand, or worker 
 - `workerClient.ts`: wrapper around a single conversion worker, including conversion, warmup, cancellation, response validation, timeout handling, and worker restart.
 - `workerPool.ts`: worker lifecycle, queueing, warmup, cancellation, recycling, and termination.
 - `appCache.ts`: production service worker registration and development cleanup for stale app caches.
-- `streamingConverter.ts`: memory estimation facade. `shouldUseStreaming()` intentionally returns `false`.
+- `memoryEstimate.ts`: peak-memory estimate used before worker conversion. Renamed from `streamingConverter.ts` in 1.1.1 when the disabled `shouldUseStreaming()` flag was removed; the name no longer described the contents.
 - `zip.ts`: lazy-loaded JSZip adapter.
 - `storage.ts`: localStorage adapter.
 - `presets.ts`: preset import/export/persistence with JSON type and size checks.
@@ -104,7 +119,7 @@ Data code bridges domain rules and browser APIs. Keep API surfaces small and tes
 `src/presentation/`
 
 - `pages/HomePage.tsx`: main layout, mode switching, modal orchestration, and engine install toast placement.
-- `store/converterStore.ts`: Zustand state with independent simple/advanced settings and queues.
+- `store/converterStore.ts`: Zustand state with independent simple/advanced settings and queues, plus the three queue state-machine predicates (`isStartable`, `isCancellable`, `isResettable`). All settings mutations funnel through one internal `commitSettings()` so normalize/validate/persist cannot be partially applied.
 - `hooks/useConverter.ts`: batch conversion orchestration and `warmupEngine()`.
 - `hooks/useEngineInstall.ts`: background converter-worker warmup, app-cache registration status, toast state, and timeout handling.
 - `hooks/useImageDrop.ts`: file selection validation and queue insertion.
@@ -129,7 +144,9 @@ Worker code is high risk. Add focused tests for protocol, warmup, option mapping
 
 `src/utils/`
 
-Shared utilities: debounce, byte formatting, IDs, idle callback wrapper, image dimension decoding, logger, and concurrency queue.
+Shared utilities: byte formatting, IDs, image dimension decoding, logger, and concurrency queue.
+
+`debounce.ts` and `idle.ts` were removed in 1.1.1 — neither had a production call site.
 
 Utilities should remain generic and avoid project-layer dependencies unless the utility is intentionally package-bound, such as `imageDimensions.ts`.
 
@@ -331,7 +348,9 @@ Important test areas:
 - `src/__tests__/domain/validation.test.ts`: file security and settings validation.
 - `src/__tests__/data/workerPool.test.ts`: queueing, recycling, warmup, cancellation.
 - `src/__tests__/data/workerClient.test.ts`: worker message handling, warmup, timeout, cancellation.
-- `src/__tests__/data/streamingConverter.test.ts`: memory estimate and disabled streaming behavior.
+- `src/__tests__/data/memoryEstimate.test.ts`: peak-memory estimate and per-format multipliers.
+- `src/__tests__/presentation/converterStore.test.ts`: the queue state machine, including the disjointness the cancel and reset paths depend on.
+- `src/__tests__/presentation/useConverter.test.ts`: the stale-write guard that keeps a resolved conversion from writing into a run that already ended.
 - `src/__tests__/workers/wasmOptions.test.ts`: WASM option mapping.
 - WASM package tests for binary conversion and metadata behavior.
 

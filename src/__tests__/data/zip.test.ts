@@ -1,6 +1,6 @@
 import { DEFAULT_SETTINGS } from "@core/constants";
 import type { BatchItem, ConvertedArtifact } from "@core/types";
-import { artifactsAsZipEntries, createZip, toZipEntries } from "@data/zip";
+import { artifactsAsZipEntries, createZip } from "@data/zip";
 import {
   createDownloadZipEntries,
   shouldUseZipDownload,
@@ -27,19 +27,6 @@ describe("createZip", () => {
     const entries = [{ name: "test.txt", blob: new Blob(["hello"]) }];
     const result = await createZip(entries);
     expect(result).toBeInstanceOf(Blob);
-  });
-});
-
-describe("toZipEntries", () => {
-  it("maps simple objects to zip entries", () => {
-    const data = [
-      { outputName: "a.jpg", blob: new Blob(["a"]) },
-      { outputName: "b.jpg", blob: new Blob(["b"]) },
-    ];
-    const result = toZipEntries(data);
-    expect(result).toHaveLength(2);
-    expect(result[0].name).toBe("a.jpg");
-    expect(result[1].name).toBe("b.jpg");
   });
 });
 

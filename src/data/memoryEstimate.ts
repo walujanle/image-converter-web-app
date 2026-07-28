@@ -1,18 +1,23 @@
-import { MEMORY_LIMITS } from "@core/constants";
-import type { OutputFormat } from "@core/types";
+import {
+  DECODE_MULTIPLIER_BY_MIME,
+  DEFAULT_DECODE_MULTIPLIER,
+  MEMORY_LIMITS,
+  PEAK_COPY_FACTOR,
+} from "@core/constants";
 
-export async function shouldUseStreaming(
-  _file: File,
-  _targetFormat: OutputFormat,
-): Promise<boolean> {
-  return false;
-}
-
+/**
+ * Sniffs the container to pick a decode multiplier. Deliberately reads the same table
+ * as `assertMemoryBudget()`, which sees the already-detected MIME instead: two code
+ * paths applying the same budget must not be able to disagree about the numbers.
+ */
 async function detectFormatMultiplier(file: File): Promise<number> {
   const head = await file.slice(0, 12).arrayBuffer();
   const bytes = new Uint8Array(head);
 
-  if (bytes.length < 2) return 8;
+  const multiplierFor = (mime: string): number =>
+    DECODE_MULTIPLIER_BY_MIME[mime] ?? DEFAULT_DECODE_MULTIPLIER;
+
+  if (bytes.length < 2) return DEFAULT_DECODE_MULTIPLIER;
 
   if (
     bytes.length >= 4 &&
@@ -21,7 +26,7 @@ async function detectFormatMultiplier(file: File): Promise<number> {
     bytes[2] === 0x4e &&
     bytes[3] === 0x47
   ) {
-    return 12;
+    return multiplierFor("image/png");
   }
 
   if (
@@ -30,7 +35,7 @@ async function detectFormatMultiplier(file: File): Promise<number> {
     bytes[1] === 0xd8 &&
     bytes[2] === 0xff
   ) {
-    return 8;
+    return multiplierFor("image/jpeg");
   }
 
   if (
@@ -44,7 +49,7 @@ async function detectFormatMultiplier(file: File): Promise<number> {
     bytes[10] === 0x42 &&
     bytes[11] === 0x50
   ) {
-    return 8;
+    return multiplierFor("image/webp");
   }
 
   if (
@@ -54,10 +59,10 @@ async function detectFormatMultiplier(file: File): Promise<number> {
     bytes[6] === 0x79 &&
     bytes[7] === 0x70
   ) {
-    return 12;
+    return multiplierFor("image/avif");
   }
 
-  return 8;
+  return DEFAULT_DECODE_MULTIPLIER;
 }
 
 export async function estimateMemoryUsage(file: File): Promise<{
@@ -68,7 +73,7 @@ export async function estimateMemoryUsage(file: File): Promise<{
   const fileSize = file.size;
   const multiplier = await detectFormatMultiplier(file);
   const estimatedDecodedSize = fileSize * multiplier;
-  const estimatedPeakMemory = estimatedDecodedSize * 3;
+  const estimatedPeakMemory = estimatedDecodedSize * PEAK_COPY_FACTOR;
 
   const isSafe = estimatedPeakMemory < MEMORY_LIMITS.MAX_SAFE_ARRAY_BUFFER_SIZE;
   const shouldWarn = fileSize > MEMORY_LIMITS.LARGE_FILE_WARNING_THRESHOLD;

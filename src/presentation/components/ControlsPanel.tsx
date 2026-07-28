@@ -1,10 +1,17 @@
 import {
   FORMAT_LABEL,
   MAX_BATCH_SIZE,
+  MAX_RESIZE_DIMENSION,
   MIN_BATCH_SIZE,
+  SOCIAL_QUALITY_CEILING,
   SUPPORTED_OUTPUT_FORMATS,
 } from "@core/constants";
-import type { BatchItem, ConverterSettings, OutputFormat } from "@core/types";
+import type {
+  BatchItem,
+  ConverterSettings,
+  EncodeIntent,
+  OutputFormat,
+} from "@core/types";
 import { supportsLosslessMode, usesQuality } from "@domain/formats";
 import { clamp } from "@domain/validation";
 import {
@@ -14,6 +21,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { CARD_SURFACE } from "./ui/surface";
 import { Input } from "./ui/Input";
 import { Select } from "./ui/Select";
 import { Slider } from "./ui/Slider";
@@ -29,8 +37,29 @@ export interface ControlsPanelProps {
   selectedItem?: BatchItem | null;
 }
 
+const INTENT_OPTIONS: { value: EncodeIntent; label: string }[] = [
+  { value: "Balanced", label: "Balanced (Quality as set)" },
+  { value: "Archive", label: "Archive (Best fidelity)" },
+  { value: "Social", label: "Social (Smaller uploads)" },
+];
+
+/** The Social cap is shown rather than applied silently. */
+function describeIntent(settings: ConverterSettings): string {
+  const quality = Math.round(settings.quality * 100);
+  switch (settings.intent) {
+    case "Archive":
+      return "Full chroma for JPG, the slowest AVIF pass for best compression, and near-lossless WebP at 95% or above.";
+    case "Social":
+      return quality > SOCIAL_QUALITY_CEILING
+        ? `Quality is capped at ${SOCIAL_QUALITY_CEILING}%. GPS and device serial numbers are removed.`
+        : "Chroma is subsampled and AVIF encodes faster. GPS and device serial numbers are removed.";
+    default:
+      return "Quality is used exactly as set.";
+  }
+}
+
 function clampResolution(value: number): number {
-  return Math.min(Math.max(Math.round(value), 0), 7680);
+  return Math.min(Math.max(Math.round(value), 0), MAX_RESIZE_DIMENSION);
 }
 
 function clampBatchSize(value: number): number {
@@ -53,6 +82,14 @@ function parseCropDraft(value: string, max: number): number {
   return roundCropValue(clamp(numeric, 0, max));
 }
 
+/**
+ * The most this edge may be cropped, given how far its opposite edge already is.
+ * `validateSettings` rejects a pair summing to 100 or more — that would leave no image —
+ * so the pair is held just under it and each single edge just under the whole.
+ */
+const MAX_CROP_PAIR_PERCENT = 99.9;
+const MAX_CROP_EDGE_PERCENT = 99;
+
 function cropLimit(
   crop: ConverterSettings["crop"],
   key: keyof ConverterSettings["crop"],
@@ -65,7 +102,12 @@ function cropLimit(
         : key === "left"
           ? crop.right
           : crop.left;
-  return roundCropValue(Math.max(0, Math.min(99, 99.9 - opposite)));
+  return roundCropValue(
+    Math.max(
+      0,
+      Math.min(MAX_CROP_EDGE_PERCENT, MAX_CROP_PAIR_PERCENT - opposite),
+    ),
+  );
 }
 
 interface CropPercentInputProps {
@@ -178,7 +220,7 @@ export function ControlsPanel({
       className={
         isEmbedded
           ? "flex flex-col gap-6"
-          : "flex flex-col gap-6 rounded-3xl border border-white/80 bg-white/90 p-5 shadow-sm shadow-neutral-900/5 backdrop-blur-xl transition-all dark:border-white/10 dark:bg-neutral-950 sm:p-6"
+          : `${CARD_SURFACE} flex flex-col gap-6 p-5 transition-all sm:p-6`
       }
     >
       {!isEmbedded && (
@@ -255,6 +297,14 @@ export function ControlsPanel({
             </div>
           )}
 
+        <Select<EncodeIntent>
+          label="Encode intent"
+          value={settings.intent}
+          onChange={(next) => onChange({ intent: next })}
+          options={INTENT_OPTIONS}
+          description={describeIntent(settings)}
+        />
+
         {settings.format === "avif" && settings.keepMetadata && (
           <p className="rounded-2xl bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:bg-amber-950/30 dark:text-amber-300">
             AVIF metadata support is limited to supported container fields. JPG
@@ -320,7 +370,7 @@ export function ControlsPanel({
                 label="Width (px)"
                 type="number"
                 min={0}
-                max={7680}
+                max={MAX_RESIZE_DIMENSION}
                 step={1}
                 value={settings.resizeWidth}
                 onChange={(e) => {
@@ -345,7 +395,7 @@ export function ControlsPanel({
                 label="Height (px)"
                 type="number"
                 min={0}
-                max={7680}
+                max={MAX_RESIZE_DIMENSION}
                 step={1}
                 value={settings.resizeHeight}
                 onChange={(e) => {

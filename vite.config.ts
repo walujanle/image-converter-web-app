@@ -6,6 +6,25 @@ import { defineConfig, type Plugin } from "vite";
 import topLevelAwait from "vite-plugin-top-level-await";
 import wasm from "vite-plugin-wasm";
 
+/**
+ * Kept byte-identical to the `Content-Security-Policy` line in `public/_headers`.
+ * `wasm-unsafe-eval` is required to compile the engine; `unsafe-inline` covers the
+ * styles Tailwind injects. Script execution stays restricted to same-origin files.
+ */
+const PRODUCTION_CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",
+  "worker-src 'self' blob:",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' blob: data:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'none'",
+].join("; ");
+
 function serviceWorkerPlugin(): Plugin {
   return {
     name: "image-converter-service-worker",
@@ -114,8 +133,14 @@ export default defineConfig({
       "Cross-Origin-Opener-Policy": "same-origin",
     },
   },
+  /**
+   * Preview mirrors the production headers in `public/_headers`, including the CSP, so a
+   * policy that would break the real deployment breaks here first. The dev server
+   * deliberately omits the CSP: HMR needs inline script and eval that production does not.
+   */
   preview: {
     headers: {
+      "Content-Security-Policy": PRODUCTION_CSP,
       "Cross-Origin-Embedder-Policy": "require-corp",
       "Cross-Origin-Opener-Policy": "same-origin",
     },

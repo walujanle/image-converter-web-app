@@ -2,6 +2,7 @@ import { toErrorMessage } from "@core/errors";
 import type { Preset } from "@core/types";
 import { useRef, useState } from "react";
 import { Button } from "./ui/Button";
+import { CARD_SURFACE } from "./ui/surface";
 import { TrashIcon } from "./ui/Icon";
 import { Input } from "./ui/Input";
 
@@ -52,7 +53,7 @@ export function PresetManager({
       className={
         isEmbedded
           ? "flex flex-col gap-5"
-          : "flex flex-col gap-5 rounded-3xl border border-white/80 bg-white/90 p-5 shadow-sm shadow-neutral-900/5 backdrop-blur-xl transition-all dark:border-white/10 dark:bg-neutral-950 sm:p-6"
+          : `${CARD_SURFACE} flex flex-col gap-5 p-5 transition-all sm:p-6`
       }
     >
       <header

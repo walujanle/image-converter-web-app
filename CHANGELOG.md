@@ -2,6 +2,74 @@
 
 All notable changes to this project will be documented in this file.
 
+# v1.1.1 - 28 July 2026
+
+An audit release ahead of archiving the project. No new features. Two defects that
+destroyed user work, a set of quality gates that now mean something, and documentation corrected against the source.
+
+## Fixed
+
+- **Cancelling a batch no longer discards conversions that already finished.** Cancel marked every image captured when the batch started, including ones that had completed in the meantime. Because every download path checks for the `done` status, those finished images became unreachable — and `Convert again` then dropped their output for good. Cancelling a 50-image batch at image 48 lost all 47 finished results. Cancel now marks only images with work still outstanding.
+- **Storage failures no longer take down the app.** Saving settings or presets threw when localStorage was full, disabled by policy, or unavailable in private browsing, and three of the five places that saved did not catch it — the result was a blank page with a reload button. Persistence now fails quietly and the session continues with in-memory settings, which is what the architecture guide already claimed happened.
+- **Oversized files are rejected when you add them, not after you press convert.** The app advertised a 256 MB limit while the memory check refused anything over roughly 10 MB, so an ordinary 12 MB camera photo was accepted into the queue and then failed. The limit is now derived from the memory model, applied at add time, and reported per format: about 10.7 MB for JPEG and WebP, about 7.1 MB for PNG, AVIF, and HEIC.
+
+## Added
+
+- A **Content-Security-Policy** in `public/_headers`, verified by running a real conversion against `bun run preview` with the policy applied and confirming zero violation reports. It is mirrored in `vite.config.ts` so a policy that would break production breaks locally first.
+- **[`docs/deployment.md`](./docs/deployment.md)**, covering the two headers the app cannot run correctly without, nginx/Apache/Caddy equivalents, and a warning that `public/_headers` is Netlify and Cloudflare Pages syntax that every other host ignores silently. GitHub Pages cannot serve these headers at all.
+- The queue state machine is now three named, tested predicates in the store rather than status comparisons scattered across the batch runner and the UI. Their overlaps are part of the contract and are asserted directly; the cancel defect above was these three disagreeing.
+
+## Changed
+
+- **Lint actually checks the code now.** Biome ran with `"preset": "none"` and six rules enabled, so a passing `bun run lint` said almost nothing — and unused exports were never reported, which is how the dead code below accumulated. On the recommended preset it reported 35 diagnostics — 25 of them errors, which fail the command. All are fixed, or suppressed with a written reason where the pattern is deliberate (decorative icons, the filename control-character strip, the reduced-motion reset).
+- **Coverage is measured honestly and the number went down.** It covered only `core/`, `domain/`, `utils/`, and `data/` — 672 statements, out of the 1,658 the app had at the time — and reported 96.57% while the store, every hook, every component, and the worker bridge went unmeasured. Both defects above lived in that gap. Coverage now includes all of `src/` and reads 42.14% over 1,573 statements. Nothing stopped being tested.
+- Test config now matches `.tsx` files. It matched only `.test.ts`, so component tests could not run even if written.
+- Dependencies are pinned to exact versions, with `bun.lock` committed, so an archived checkout rebuilds the tree this release was verified against.
+- `streamingConverter.ts` is now `memoryEstimate.ts`. The streaming flag it was named for had been hardcoded to `false` and never called.
+- Settings mutations funnel through one internal path in the store instead of four copies of normalize/validate/persist. Two of those copies ran the write outside any guard, which is why a storage failure was fatal in exactly those two.
+
+## Removed
+
+Dead code, all confirmed to have no production call site. Their tests went with them, which is part of why the coverage denominator moved:
+
+- `src/domain/crop.ts` — crop moved into the WASM engine; the module was left behind.
+- `src/utils/debounce.ts` and `src/utils/idle.ts` — never imported.
+- `shouldUseStreaming()`, `toZipEntries()` (a duplicate of `artifactsAsZipEntries`), `getMimeForFormat()`, `formatPercent()`, `formatDuration()`, `UnsupportedFormatError`, `StorageError`, `METADATA_SUPPORTED_FORMATS`, `MAX_PREFIX_LENGTH`, and four unused icons.
+- The `7680` resize limit was written out as a bare number in nine places across two layers; it is now `MAX_RESIZE_DIMENSION` in `src/core/constants.ts`. The four identical quality tables in Simple mode are one table. The panel styling was copy-pasted across eight elements; the seven identical ones now share one constant, and the page header keeps its deliberately darker treatment.
+
+# v1.1.0 - 28 July 2026
+
+## Added
+
+- Added an **Encode intent** control to Format & Quality, matching the Windows app. `Balanced` uses quality exactly as set, `Archive` favours fidelity, and `Social` favours upload size.
+- `Social` intent removes GPS coordinates, camera and lens serial numbers, the camera owner's name, the image unique ID, and IPTC location datasets across EXIF, XMP, and IPTC before encoding.
+- The `Social` quality cap of 90% is shown in the control description rather than being applied silently.
+- Images above 8192 x 8192 pixels are now rejected with a message naming the file and its real size. The engine cannot hold a larger decoded frame on a 32-bit WebAssembly heap; before 1.1.0 such an image aborted the WASM module instead of failing cleanly.
+- **Convert again.** A converted image can be sent back to the queue and converted a second time at a different format or quality, without being removed and dropped in again. There is a per-image button in the queue and a batch button in both modes; the batch button reports how many images it will reset.
+- Cancelled images now carry a `Cancelled` badge in the queue and can be recovered with the same control. Previously a cancelled batch left every image in a state `Start conversion` would not pick up, so the only way forward was to remove and re-add the files.
+
+## Fixed
+
+- **AVIF input now works.** It was listed as a supported input all along, but the 1.0.0 engine could not decode it — every AVIF file failed. Engine 1.1.0 decodes AVIF through a pure Rust path.
+- HEIC and HEIF input no longer rotates twice when the filename extension carries a dot or stray whitespace.
+- Crop percentages that are negative, `NaN`, infinite, or out of range are rejected by the engine instead of being silently coerced to zero. The web app already validated the same range, so this only affects presets edited by hand.
+
+## Changed
+
+- **Behaviour change:** AVIF now encodes at the quality value you set. Previously the engine remapped `1..100` through `20 + q * 0.70`, so the slider could never reach the format ceiling and 100% actually encoded at 90. Existing presets keep their quality number but now produce larger, higher-quality AVIF files. Lower the quality value to restore previous output sizes.
+- JPEG quality now reaches 100. It was previously clamped to 95 while the UI advertised 100.
+- PNG output now participates in encode intent: `Archive` forces maximum compression.
+- `EncodeIntent` in `src/core/types.ts` is aliased from the engine's exported type rather than re-declared, so an intent added upstream cannot go missing here.
+- `MEMORY_LIMITS.MAX_IMAGE_DIMENSION` is no longer the operative limit. The new `MEMORY_LIMITS.MAX_IMAGE_PIXELS` mirrors the engine's pixel budget and binds first.
+- Simple mode's `Convert` button is disabled when no image is actually waiting. It was previously enabled whenever the queue was non-empty, so pressing it after a cancelled batch did nothing at all.
+
+## Dependencies
+
+- `@walujanle/image-converter-wasm` upgraded from 1.0.0 to **1.1.0**, now published on npm. The intent control, the privacy stripping, the AVIF input fix, and the pixel budget all take effect with this upgrade.
+- Upgraded the remaining dependencies to their latest stable releases: Vite 8.0 to 8.1, Tailwind 4.2 to 4.3, Biome 2.4 to 2.5, Vitest 4.1.5 to 4.1.10, React 19.2.5 to 19.2.8, and the `uuid` override 11 to 14.
+- TypeScript pinned to **6.0.3**, the current 6.x stable, rather than the 7.x line. `@types/node` pinned to the **24.x** line to match the Node 24 LTS development runtime, and `engines.node` now records `>=24`.
+- Migrated `biome.json` for Biome 2.5: the deprecated `rules.recommended: false` is now `rules.preset: "none"`, which is the same behaviour.
+
 # v1.0.3 - 1 June 2026
 
 ## Fixed

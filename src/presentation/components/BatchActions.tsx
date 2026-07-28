@@ -1,7 +1,18 @@
 import type { BatchItem, ConverterSettings } from "@core/types";
 import { useBatchDownload } from "@presentation/hooks/useBatchDownload";
+import {
+  isResettable,
+  isStartable,
+} from "@presentation/store/converterStore";
 import { Button } from "./ui/Button";
-import { DownloadIcon, PackageIcon, PlayIcon, StopIcon } from "./ui/Icon";
+import { CARD_SURFACE } from "./ui/surface";
+import {
+  DownloadIcon,
+  PackageIcon,
+  PlayIcon,
+  RefreshIcon,
+  StopIcon,
+} from "./ui/Icon";
 
 export interface BatchActionsProps {
   items: BatchItem[];
@@ -9,6 +20,7 @@ export interface BatchActionsProps {
   isRunning: boolean;
   onStart: () => void;
   onCancel: () => void;
+  onResetFinished: () => void;
 }
 
 export function BatchActions({
@@ -17,13 +29,13 @@ export function BatchActions({
   isRunning,
   onStart,
   onCancel,
+  onResetFinished,
 }: BatchActionsProps) {
   const { downloadBatch, isZipping, zipProgress } = useBatchDownload();
 
   const done = items.filter((i) => i.status === "done" && i.artifact);
-  const hasPending = items.some(
-    (i) => i.status === "pending" || i.status === "failed",
-  );
+  const hasPending = items.some(isStartable);
+  const resettableCount = items.filter(isResettable).length;
   const downloadUsesZip = settings.generateLog || done.length > 1;
 
   const handleDownloadAll = async () => {
@@ -31,7 +43,9 @@ export function BatchActions({
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-3xl border border-white/80 bg-white/90 p-3 shadow-sm shadow-neutral-900/5 backdrop-blur-xl dark:border-white/10 dark:bg-neutral-950 sm:flex-row sm:items-center">
+    <div
+      className={`${CARD_SURFACE} flex flex-col gap-3 p-3 sm:flex-row sm:items-center`}
+    >
       {isRunning ? (
         <Button
           variant="danger"
@@ -49,6 +63,18 @@ export function BatchActions({
           className="w-full sm:w-auto"
         >
           Start conversion
+        </Button>
+      )}
+      {!isRunning && resettableCount > 0 && (
+        <Button
+          variant="secondary"
+          onClick={onResetFinished}
+          leading={<RefreshIcon />}
+          className="w-full sm:w-auto"
+        >
+          {resettableCount > 1
+            ? `Convert again (${resettableCount})`
+            : "Convert again"}
         </Button>
       )}
       <Button

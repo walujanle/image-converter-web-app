@@ -2,12 +2,16 @@ import {
   DEFAULT_SETTINGS,
   MAX_BATCH_SIZE,
   MAX_CONCURRENCY,
+  MAX_FILE_SIZE_BYTES,
+  MEMORY_LIMITS,
   MIN_BATCH_SIZE,
   PRESET_SCHEMA_VERSION,
 } from "@core/constants";
 import { InvalidFileError, ValidationError } from "@core/errors";
 import {
   assertFileSize,
+  assertMemoryBudget,
+  assertPixelBudget,
   clamp,
   detectMagicMime,
   isAcceptedMime,
@@ -32,6 +36,35 @@ describe("clamp", () => {
   });
 });
 
+describe("assertPixelBudget", () => {
+  it("accepts an image exactly at the budget", () => {
+    expect(() => assertPixelBudget(8192, 8192)).not.toThrow();
+  });
+
+  it("rejects a frame over the pixel budget even within the per-side cap", () => {
+    expect(() => assertPixelBudget(16384, 8192)).toThrow(ValidationError);
+  });
+
+  it("rejects a side over the per-side cap", () => {
+    expect(() =>
+      assertPixelBudget(MEMORY_LIMITS.MAX_IMAGE_DIMENSION + 1, 1),
+    ).toThrow(ValidationError);
+  });
+
+  it("names the actual size so the message is actionable", () => {
+    expect(() => assertPixelBudget(12000, 12000)).toThrow(/12000x12000/);
+  });
+
+  it("stays silent for unknown or absent dimensions", () => {
+    expect(() => assertPixelBudget(0, 0)).not.toThrow();
+    expect(() => assertPixelBudget(NaN, NaN)).not.toThrow();
+  });
+
+  it("allows the largest resize target the UI can produce", () => {
+    expect(() => assertPixelBudget(7680, 7680)).not.toThrow();
+  });
+});
+
 describe("assertFileSize", () => {
   it("throws InvalidFileError for empty file (size 0)", () => {
     const file = new File([], "empty.jpg", { type: "image/jpeg" });
@@ -45,10 +78,51 @@ describe("assertFileSize", () => {
     expect(() => assertFileSize(file)).not.toThrow();
   });
 
-  it("throws for files exceeding 256MB limit", () => {
-    const overLimit = 256 * 1024 * 1024 + 1;
-    const file = { size: overLimit, name: "big.jpg" } as File;
+  it("throws above the derived peak-memory ceiling", () => {
+    const file = { size: MAX_FILE_SIZE_BYTES + 1, name: "big.jpg" } as File;
     expect(() => assertFileSize(file)).toThrow(InvalidFileError);
+  });
+
+  it("accepts a file exactly at the ceiling", () => {
+    const file = { size: MAX_FILE_SIZE_BYTES, name: "edge.jpg" } as File;
+    expect(() => assertFileSize(file)).not.toThrow();
+  });
+});
+
+describe("assertMemoryBudget", () => {
+  it("accepts a file at the ceiling for the low-multiplier formats", () => {
+    expect(() =>
+      assertMemoryBudget(MAX_FILE_SIZE_BYTES, "image/jpeg"),
+    ).not.toThrow();
+  });
+
+  it("rejects a dense format below the absolute ceiling but above its own", () => {
+    // PNG decodes at 12x, so its real limit is two thirds of the JPEG one.
+    expect(() => assertMemoryBudget(MAX_FILE_SIZE_BYTES, "image/png")).toThrow(
+      InvalidFileError,
+    );
+  });
+
+  it("names the per-format limit rather than the absolute one", () => {
+    expect(() =>
+      assertMemoryBudget(MAX_FILE_SIZE_BYTES, "image/png"),
+    ).toThrow(/7\.1 MB/);
+  });
+
+  it("falls back to the default multiplier for an unknown container", () => {
+    expect(() => assertMemoryBudget(MAX_FILE_SIZE_BYTES, null)).not.toThrow();
+  });
+
+  it("accepts small files in every supported format", () => {
+    for (const mime of [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/avif",
+      "image/heic",
+    ]) {
+      expect(() => assertMemoryBudget(512 * 1024, mime)).not.toThrow();
+    }
   });
 });
 

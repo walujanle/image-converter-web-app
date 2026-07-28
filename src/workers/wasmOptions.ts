@@ -30,8 +30,7 @@ export function createWasmConvertOptions(
       settings.format === "webp" && settings.compressionMode === "lossless",
     resize: settings.resizeEnabled,
     targetWidth: settings.resizeWidth > 0 ? settings.resizeWidth : undefined,
-    targetHeight:
-      settings.resizeHeight > 0 ? settings.resizeHeight : undefined,
+    targetHeight: settings.resizeHeight > 0 ? settings.resizeHeight : undefined,
     resizeLockAspectRatio: settings.resizeLockAspectRatio,
     crop: hasCrop,
     cropTop: hasCrop ? settings.crop.top : undefined,
@@ -39,5 +38,6 @@ export function createWasmConvertOptions(
     cropLeft: hasCrop ? settings.crop.left : undefined,
     cropRight: hasCrop ? settings.crop.right : undefined,
     keepMetadata: settings.keepMetadata,
+    intent: settings.intent,
   };
 }

@@ -1,4 +1,19 @@
+# Static response headers.
+#
+# SYNTAX IS HOST-SPECIFIC. This file is read by Netlify and Cloudflare Pages. Every
+# other host ignores it silently, which means the app would ship with no security
+# headers there. GitHub Pages and plain S3 static hosting cannot serve these at all.
+# See docs/deployment.md for nginx, Apache, and Caddy equivalents.
+#
+# Cross-Origin-Embedder-Policy is not cosmetic: the WASM engine runs in a worker under
+# COOP/COEP isolation, matching the dev and preview servers in vite.config.ts.
+#
+# The CSP allows 'wasm-unsafe-eval' because compiling WebAssembly requires it, and
+# 'unsafe-inline' for styles because Tailwind injects them. Neither weakens script
+# execution: script-src stays 'self', and there is no inline script in index.html.
+
 /*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), browsing-topics=()
