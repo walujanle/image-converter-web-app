@@ -26,6 +26,7 @@ interface SimpleModeProps {
   onResetItem: (id: string) => void;
   onResetFinished: () => void;
   onAddItems: (sources: import("@/core/types").SourceFile[]) => void;
+  onClear: () => void;
 }
 
 type QualityLevel = "low" | "medium" | "high" | "ultra";
@@ -63,6 +64,7 @@ export function SimpleMode({
   onResetItem,
   onResetFinished,
   onAddItems,
+  onClear,
 }: SimpleModeProps) {
   const { downloadAll, downloadBatch, isZipping, zipProgress } =
     useBatchDownload();
@@ -114,12 +116,6 @@ export function SimpleMode({
     () => items.filter(isResettable).length,
     [items],
   );
-
-  const handleClearAll = useCallback(() => {
-    for (const item of items) {
-      onRemoveItem(item.source.id);
-    }
-  }, [items, onRemoveItem]);
 
   const handleDownloadCompleted = useCallback(async () => {
     await downloadBatch(doneItems, settings);
@@ -203,19 +199,16 @@ export function SimpleMode({
     ) : null;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-2 lg:gap-6 xl:gap-8">
-      <div className="order-2 flex flex-col gap-5 lg:order-1">
-        <div className="lg:hidden">
-          <ImageQueue
-            items={items}
-            compact={true}
-            onRemoveItem={onRemoveItem}
-            onResetItem={onResetItem}
-            onAddItems={onAddItems}
-            onClear={handleClearAll}
-          />
-        </div>
-
+    <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)] md:items-start">
+      <ImageQueue
+        items={items}
+        compact
+        onRemoveItem={onRemoveItem}
+        onResetItem={onResetItem}
+        onAddItems={onAddItems}
+        onClear={onClear}
+      />
+      <div className="flex min-w-0 flex-col gap-4">
         <div className={`${CARD_SURFACE} p-5 sm:p-6`}>
           <Select
             label="Convert to"
@@ -250,13 +243,14 @@ export function SimpleMode({
             <h3 className="mb-3 block text-sm font-semibold text-neutral-800 dark:text-neutral-200">
               Quality
             </h3>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-2">
               {QUALITY_OPTIONS.map((option) => (
                 <button
                   key={option.level}
                   type="button"
+                  aria-pressed={currentQualityLevel === option.level}
                   onClick={() => handleQualityChange(option.level)}
-                  className={`min-h-20 rounded-2xl px-4 py-3 text-left text-sm font-semibold transition-colors ${
+                  className={`min-h-16 rounded-lg px-4 py-3 text-left text-sm font-semibold transition-colors ${
                     currentQualityLevel === option.level
                       ? "bg-accent text-white shadow-sm shadow-blue-600/25"
                       : "border border-border bg-white text-neutral-700 hover:border-accent/40 hover:bg-blue-50 dark:border-border-dark dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-900"
@@ -291,13 +285,6 @@ export function SimpleMode({
               <>
                 {renderDownloadControls("primary", "Download")}
                 {convertAgainButton}
-                <Button
-                  onClick={handleClearAll}
-                  variant="ghost"
-                  className="w-full"
-                >
-                  Clear All
-                </Button>
               </>
             ) : (
               <>
@@ -320,17 +307,6 @@ export function SimpleMode({
             )}
           </div>
         </div>
-      </div>
-
-      <div className="hidden lg:order-2 lg:block">
-        <ImageQueue
-          items={items}
-          compact={true}
-          onRemoveItem={onRemoveItem}
-          onResetItem={onResetItem}
-          onAddItems={onAddItems}
-          onClear={handleClearAll}
-        />
       </div>
     </div>
   );

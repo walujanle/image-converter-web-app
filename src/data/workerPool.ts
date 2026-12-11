@@ -1,5 +1,6 @@
 import { MAX_CONCURRENCY } from "@/core/constants";
 import { ConversionError } from "@/core/errors";
+import type { OutputFormat } from "@/core/types";
 import type {
   ConvertOptions,
   ConvertResult,
@@ -7,6 +8,8 @@ import type {
 } from "@/data/workerClient";
 import { ConverterWorker } from "@/data/workerClient";
 import { logger } from "@/utils/logger";
+
+const IDLE_TIMEOUT_MS = 20_000;
 
 interface PooledWorker {
   worker: ConverterWorker;
@@ -23,6 +26,7 @@ interface QueuedTask {
 
 export class WorkerPool {
   private workers: PooledWorker[] = [];
+  private idleTimer?: ReturnType<typeof setTimeout>;
   private queue: QueuedTask[] = [];
   private readonly maxWorkers: number;
   private readonly maxTasksPerWorker: number;
@@ -65,6 +69,7 @@ export class WorkerPool {
   }
 
   private getAvailableWorker(): PooledWorker | null {
+    clearTimeout(this.idleTimer);
     for (const pooledWorker of this.workers) {
       if (!pooledWorker.busy) {
         return pooledWorker;
@@ -93,12 +98,18 @@ export class WorkerPool {
       if (index !== -1) {
         this.workers.splice(index, 1);
       }
-
-      if (this.workers.length < this.maxWorkers) {
-        const newWorker = this.createWorker();
-        this.workers.push(newWorker);
-      }
     }
+  }
+
+  private releaseIdleWorkers(): void {
+    clearTimeout(this.idleTimer);
+    if (
+      this.workers.length === 0 ||
+      this.workers.some((worker) => worker.busy)
+    ) {
+      return;
+    }
+    this.idleTimer = setTimeout(() => this.terminate(), IDLE_TIMEOUT_MS);
   }
 
   private processQueue(): void {
@@ -130,6 +141,7 @@ export class WorkerPool {
       pooledWorker.busy = false;
       this.recycleWorkerIfNeeded(pooledWorker);
       this.processQueue();
+      this.releaseIdleWorkers();
     }
   }
 
@@ -171,7 +183,7 @@ export class WorkerPool {
     });
   }
 
-  async warmup(): Promise<WarmupResult> {
+  async warmup(format?: OutputFormat): Promise<WarmupResult> {
     const availableWorker = this.getAvailableWorker();
     if (!availableWorker) {
       throw new ConversionError("No worker available for warmup");
@@ -179,10 +191,11 @@ export class WorkerPool {
 
     availableWorker.busy = true;
     try {
-      return await availableWorker.worker.warmup();
+      return await availableWorker.worker.warmup(format);
     } finally {
       availableWorker.busy = false;
       this.processQueue();
+      this.releaseIdleWorkers();
     }
   }
 
@@ -201,6 +214,7 @@ export class WorkerPool {
   }
 
   terminate(): void {
+    clearTimeout(this.idleTimer);
     logger.info("Terminating worker pool", {
       totalWorkers: this.workers.length,
       queuedTasks: this.queue.length,

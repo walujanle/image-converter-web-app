@@ -1,21 +1,8 @@
 # Deployment Requirements
 
-This app is a static bundle, but it is not header-agnostic. Two of its headers are
-load-bearing, and the `_headers` file only works on some hosts. This document exists so
-a future deployment does not silently lose them.
+Serve the contents of `dist/` over HTTPS. The build emits `dist/_headers` from `src/build/csp.ts`. Use the examples below if your host uses a different header format. Vite preview serves the same Content-Security-Policy for local verification.
 
-> **`_headers` is generated, not committed.** It is emitted into `dist/` at build time
-> from `src/build/csp.ts`. There is no `public/_headers` to edit. This is what keeps the
-> deployed policy and the one `bun run preview` applies from drifting apart, and it is
-> what lets the CSP pick up build-time configuration — see "Allowing host-injected
-> scripts" below.
-
-## The two headers that must be present
-
-### `Cross-Origin-Embedder-Policy: require-corp` (with `Cross-Origin-Opener-Policy: same-origin`)
-
-The WASM engine runs cross-origin-isolated. The dev and preview servers set these in
-`vite.config.ts`; production must set them too.
+The published engine is single-threaded, so this build runs without cross-origin isolation. If you deploy a custom threaded engine, configure isolation on the host and verify that its cross-origin resources opt in.
 
 ### `Content-Security-Policy`
 
@@ -29,7 +16,7 @@ required:
 - **`'wasm-unsafe-eval'`** — compiling WebAssembly needs it. Without it the engine never
   initializes and every conversion fails. It permits WASM compilation only; it does not
   re-enable `eval()` for JavaScript.
-- **`'unsafe-inline'` in `style-src`** — Tailwind injects styles at runtime. This does not
+- **`'unsafe-inline'` in `style-src`** — The UI sets inline styles for dynamic values such as batch progress. This does not
   affect script execution, and `index.html` contains no inline script.
 
 `script-src` stays `'self'`, so the CSP still blocks injected script, which is the
@@ -146,7 +133,7 @@ in the platform's own settings — the file cannot win that conflict.
 | Netlify | Yes | Nothing; the file works as-is. |
 | Cloudflare Pages | Yes | Nothing; the file works as-is. |
 | Vercel | **No** | Translate to `headers` in `vercel.json`. |
-| GitHub Pages | **No — cannot set headers at all** | Not suitable. Without COOP/COEP the engine may fail to initialize, and no CSP or HSTS can be served. Put a CDN in front or choose another host. |
+| GitHub Pages | **No — cannot set headers at all** | Conversion can run. Use a configurable host or a CDN in front if you need the generated security headers. |
 | S3 (static website hosting) | **No** | Serve through CloudFront and attach a response-headers policy. |
 | nginx / Apache / Caddy | **No** | Use the config below. |
 
@@ -164,9 +151,6 @@ location / {
   add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), browsing-topics=()" always;
   add_header X-Content-Type-Options "nosniff" always;
   add_header X-Frame-Options "DENY" always;
-  add_header Cross-Origin-Opener-Policy "same-origin" always;
-  add_header Cross-Origin-Embedder-Policy "require-corp" always;
-  add_header Cross-Origin-Resource-Policy "same-origin" always;
 }
 
 location /assets/ { add_header Cache-Control "public, max-age=31536000, immutable" always; }
@@ -187,9 +171,6 @@ moved to the `server` block with `always`.
   Header always set Referrer-Policy "no-referrer"
   Header always set X-Content-Type-Options "nosniff"
   Header always set X-Frame-Options "DENY"
-  Header always set Cross-Origin-Opener-Policy "same-origin"
-  Header always set Cross-Origin-Embedder-Policy "require-corp"
-  Header always set Cross-Origin-Resource-Policy "same-origin"
 </IfModule>
 ```
 
@@ -202,9 +183,6 @@ header {
   Referrer-Policy "no-referrer"
   X-Content-Type-Options "nosniff"
   X-Frame-Options "DENY"
-  Cross-Origin-Opener-Policy "same-origin"
-  Cross-Origin-Embedder-Policy "require-corp"
-  Cross-Origin-Resource-Policy "same-origin"
 }
 ```
 
@@ -224,7 +202,7 @@ curl -sI https://your-host/ | grep -iE 'content-security-policy|cross-origin-(op
 ```
 
 All four must be present. Then load the app and convert one image: if the engine toast
-reports "will load on demand" and conversions fail, the CSP or COEP headers did not
+reports "will load on demand" and conversions fail, the CSP may not have
 arrive.
 
 ## Rebuilding from the archive
@@ -234,4 +212,4 @@ resolves the same tree the release was verified against. Do not run `bun update`
 archived checkout without re-running the full verification sequence in
 `docs/developer-guide.md`.
 
-Install **Node 24 LTS** and **Bun 1.4.5** once. Run `bun run production` to install dependencies from the frozen lockfile and build `dist/` with TypeScript 7.0.2.
+Install **Node 24 LTS** and **Bun 1.4.5** once. Run `bun run production` to install dependencies from the frozen lockfile and build `dist/` with TypeScript 7.1.1-rc.

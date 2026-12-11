@@ -169,7 +169,7 @@ export const useConverterStore = create<ConverterState>((set, get) => ({
   isRunning: false,
   mode: "simple",
   setMode: (mode) => {
-    if (get().mode === mode) return;
+    if (get().mode === mode || get().isRunning) return;
     set({
       mode,
       selectedAdvancedItemId:

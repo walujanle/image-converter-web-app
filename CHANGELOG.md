@@ -14,6 +14,13 @@ platform injects into the page on its own. The app itself was unaffected — it 
 third-party scripts, and conversions kept working — but the browser console filled with
 violation reports and whatever platform feature those scripts powered did not run.
 
+## 1.1.4 - 2026-12-12
+
+- Use one image queue across screen sizes. Keep conversion settings and presets beside the queue on larger screens and in dialogs on phones.
+- Probe image dimensions in a short-lived worker. Schedule conversion by estimated memory as well as concurrency, and retire idle workers.
+- Warm the selected codec. Cache WASM assets on demand and serve the single-threaded build without cross-origin isolation headers.
+- Pin the published TypeScript 7.1 release candidate, `7.1.1-rc`. The web app continues to install the published `@walujanle/image-converter-wasm@1.1.0` from npm.
+
 ## Added
 
 - **`CSP_SCRIPT_ORIGINS`**, a build-time environment variable that appends sources to the

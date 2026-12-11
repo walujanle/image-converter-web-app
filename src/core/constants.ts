@@ -45,7 +45,7 @@ export const HARDWARE_CONCURRENCY =
     : 4;
 export const MAX_CONCURRENCY = Math.max(
   MIN_CONCURRENCY,
-  Math.min(HARDWARE_CONCURRENCY, 32),
+  Math.min(HARDWARE_CONCURRENCY - 1, 8),
 );
 export const DEFAULT_CONCURRENCY = MAX_CONCURRENCY;
 

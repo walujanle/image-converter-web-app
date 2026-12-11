@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import { MEMORY_LIMITS } from "@/core/constants";
 import { ConversionError, toErrorMessage } from "@/core/errors";
 import type {
   BatchItem,
@@ -46,15 +47,15 @@ export function useConverter(): {
   const runTokenRef = useRef(0);
   const activeBatchRef = useRef<ActiveBatch | null>(null);
 
-  if (poolRef.current === null) {
-    poolRef.current = new WorkerPool();
-  }
-
   useEffect(() => {
+    const pool = new WorkerPool();
+    poolRef.current = pool;
     return () => {
-      poolRef.current?.terminate();
-      poolRef.current = null;
+      activeBatchRef.current = null;
       abortRef.current?.abort();
+      pool.terminate();
+      poolRef.current = null;
+      useConverterStore.getState().setRunning(false);
     };
   }, []);
 
@@ -106,6 +107,7 @@ export function useConverter(): {
     const pool = poolRef.current;
     if (!pool) return;
     const state = useConverterStore.getState();
+    if (state.isRunning) return;
     const currentMode = state.mode;
     const currentItems =
       currentMode === "simple" ? state.simpleItems : state.advancedItems;
@@ -123,15 +125,28 @@ export function useConverter(): {
     };
     abortRef.current = controller;
     setRunning(true);
-    const queue = new ConcurrencyQueue(currentSettings.concurrency);
+    const queue = new ConcurrencyQueue(
+      currentSettings.concurrency,
+      MEMORY_LIMITS.MAX_SAFE_ARRAY_BUFFER_SIZE,
+    );
     const taken = new Set<string>(
       currentItems
         .filter((i) => i.artifact)
         .map((i) => i.artifact?.outputName ?? ""),
     );
 
-    const runItem = (item: BatchItem) =>
-      queue.enqueue({
+    const runItem = (item: BatchItem) => {
+      const inputPixels =
+        (item.originalWidth ?? 4000) * (item.originalHeight ?? 3000);
+      const resizePixels = currentSettings.resizeEnabled
+        ? (currentSettings.resizeWidth || item.originalWidth || 4000) *
+          (currentSettings.resizeHeight || item.originalHeight || 3000)
+        : 0;
+      return queue.enqueue({
+        weight: Math.max(
+          24 * 1024 * 1024,
+          item.source.sizeBytes * 3 + Math.max(inputPixels, resizePixels) * 16,
+        ),
         run: async () => {
           if (controller.signal.aborted) {
             updateActiveItem(token, item.source.id, { status: "cancelled" });
@@ -209,6 +224,7 @@ export function useConverter(): {
           }
         },
       });
+    };
 
     for (
       let offset = 0;
@@ -244,7 +260,10 @@ export function useConverter(): {
   }, [updateItem]);
 
   const warmupEngine = useCallback(async () => {
-    await poolRef.current?.warmup();
+    const state = useConverterStore.getState();
+    const settings =
+      state.mode === "simple" ? state.simpleSettings : state.advancedSettings;
+    await poolRef.current?.warmup(settings.format);
   }, []);
 
   const doneItems = useMemo(

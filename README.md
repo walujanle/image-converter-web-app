@@ -2,16 +2,16 @@
 
 A browser-native image converter for batch image processing. Files are processed locally in the browser with Web Workers and the `@walujanle/image-converter-wasm` Rust/WebAssembly package. This repository does not include an upload API.
 
-**Current project version**: `1.1.3 - Stable Version` (feature-complete; maintained as an archive)
+**Current project version**: `1.1.4`
 
 ## What It Does
 
 - Converts images in batches.
 - Supports JPEG, PNG, WebP, AVIF, and HEIC/HEIF as inputs.
 - Outputs JPEG, PNG, WebP, and AVIF.
-- Uses a worker pool for conversion work.
-- Warms the converter worker after page load so the WASM engine is ready before the first conversion.
-- Production builds generate a service worker that precaches hashed JS, CSS, worker, and WASM assets for faster repeat visits.
+- Converts in a bounded worker pool. Larger frames reduce how many jobs run at once. Idle workers are released.
+- Preloads the selected output codec after page load and reads image dimensions in a short-lived worker.
+- Production builds generate a service worker that precaches the app shell and caches WASM files as they are requested.
 - Applies memory checks before unsafe conversions.
 - Supports crop, resize, quality controls, WebP lossless mode, PNG optimization toggle, filename transforms, auto suffix, dataset logs, presets, and ZIP download with lazy-loaded ZIP packaging.
 - Keeps simple and advanced modes independent with separate queues, settings, and persisted settings.
@@ -116,7 +116,7 @@ file selection
 
 - Image conversion is local-first in the browser.
 - The repository has no upload API, cookies, or first-party analytics code.
-- Production static headers are generated into `dist/_headers` at build time and include a Content-Security-Policy, HSTS, Referrer-Policy, Permissions-Policy, nosniff, frame denial, COOP/COEP, and CORP directives.
+- Production static headers are generated into `dist/_headers` at build time and include a Content-Security-Policy, HSTS, Referrer-Policy, Permissions-Policy, nosniff, frame denial, and static cache directives.
 - The CSP is strict by default. Where a hosting platform injects its own scripts, extra sources can be allowed at build time through `CSP_SCRIPT_ORIGINS` (for `script-src`) and `CSP_CONNECT_ORIGINS` (for `connect-src`) without weakening the default for other deployments — see `.env.example`. The app needs neither; `connect-src 'self'` is what makes local-only processing browser-enforced, so widening it is a deliberate tradeoff described in [Deployment Requirements](./docs/deployment.md).
 - **The `_headers` format is host-specific and is ignored silently by hosts that do not support it.** GitHub Pages cannot serve these headers at all, and some platforms override individual headers with their own settings. See [Deployment Requirements](./docs/deployment.md) before deploying or migrating hosts.
 - File validation checks declared MIME, binary signatures, and ISO BMFF brands where supported.
@@ -133,7 +133,7 @@ Full WCAG conformance still requires manual assistive technology testing and aut
 
 - Separate chunked streaming conversion does not exist; conversions use the worker pipeline after memory checks.
 - **Maximum input size is about 10.7 MB for JPEG and WebP, and about 7.1 MB for PNG, AVIF, and HEIC.** The limit is derived from a peak-memory model rather than chosen, because the browser engine holds the encoded input, the decoded frame, and the output at once. Oversized files are now rejected when you add them, with the real limit for that format in the message. Earlier versions advertised a 256 MB limit and then failed the conversion instead.
-- Images above 8192 x 8192 pixels are rejected. The engine cannot hold a larger decoded frame on a 32-bit WebAssembly heap, so this is a hard limit rather than a tuning choice.
+- The engine limits each image side to 16,384 pixels and caps the total area at 67,108,864 pixels.
 - AVIF output has limited metadata preservation compared with JPEG, PNG, and WebP.
 - GIF and BMP input are not part of the current Rust/WASM image engine contract.
 - Resize controls are available in advanced mode only with optional aspect ratio lock. Maximum resize input is 7680 px.
@@ -146,7 +146,7 @@ Full WCAG conformance still requires manual assistive technology testing and aut
 
 ## Validation Baseline
 
-The 1.1.3 release uses WASM engine 1.1.0, TypeScript 7.0.2, Node 24 and Bun 1.4.5.
+The web build uses published WASM engine 1.1.0 and TypeScript 7.1.1-rc. Build with Node.js 24 or newer and Bun. The lockfile keeps the exact npm versions.
 
 - `bun run lint`: passed, on Biome's `recommended` preset.
 - `bun run check`: passed, including formatting and import order.

@@ -1,3 +1,4 @@
+import { DEFAULT_SETTINGS } from "@/core/constants";
 import { ConversionError } from "@/core/errors";
 import type {
   ConverterSettings,
@@ -176,7 +177,9 @@ export class ConverterWorker {
     });
   }
 
-  public warmup(): Promise<WarmupResult> {
+  public warmup(
+    format: OutputFormat = DEFAULT_SETTINGS.format,
+  ): Promise<WarmupResult> {
     const id = generateId();
     return new Promise<WarmupResult>((resolve, reject) => {
       const timeout = setTimeout(() => {
@@ -196,7 +199,7 @@ export class ConverterWorker {
       });
 
       try {
-        this.worker.postMessage({ id, kind: "warmup" });
+        this.worker.postMessage({ id, kind: "warmup", format });
       } catch (error) {
         cleanup();
         this.pending.delete(id);

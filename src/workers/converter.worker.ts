@@ -12,18 +12,9 @@ import { createWasmConvertOptions } from "@/workers/wasmOptions";
 
 declare const self: DedicatedWorkerGlobalScope;
 
-let initPromise: Promise<void> | null = null;
-
-async function getInitialized(): Promise<void> {
-  if (!initPromise) {
-    initPromise = init();
-  }
-  return initPromise;
-}
-
 async function handleWarmup(req: WorkerWarmupRequest): Promise<void> {
   const started = performance.now();
-  await getInitialized();
+  await init({ preload: [req.format] });
   const response: WorkerResponse = {
     id: req.id,
     kind: "ready",
@@ -41,14 +32,8 @@ async function handleConvert(req: WorkerConvertRequest): Promise<void> {
   const started = performance.now();
   const { id, bytes, settings, originalName } = req;
 
-  postProgress(id, 0.0);
-
-  const ext = originalName.split(".").pop()?.toLowerCase() || "";
-
   postProgress(id, 0.05);
-
-  await getInitialized();
-  postProgress(id, 0.15);
+  const ext = originalName.split(".").pop()?.toLowerCase() || "";
 
   const inputBytes = new Uint8Array(bytes);
   const convertOptions = createWasmConvertOptions(settings);
@@ -57,13 +42,13 @@ async function handleConvert(req: WorkerConvertRequest): Promise<void> {
     inputBytes,
     ext,
     convertOptions,
-    (progress) => postProgress(id, progress),
+    (progress) => postProgress(id, 0.05 + progress * 0.9),
   );
   const outputBytes = result.bytes;
 
   postProgress(id, 0.96);
 
-  const outputBlob = new Blob([outputBytes as unknown as BlobPart], {
+  const outputBlob = new Blob([outputBytes as Uint8Array<ArrayBuffer>], {
     type: FORMAT_MIME[settings.format],
   });
 

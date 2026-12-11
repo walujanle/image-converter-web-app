@@ -33,41 +33,33 @@ const QueueItem = memo(function QueueItem({
   const canDownload = item.status === "done" && Boolean(item.artifact);
   const canReset = isResettable(item);
 
-  const handleDownload = (event: React.MouseEvent<HTMLButtonElement>) => {
-    event.stopPropagation();
+  const handleDownload = () => {
     if (!item.artifact) return;
     downloadBlob(item.artifact.blob, item.artifact.outputName);
   };
 
   return (
     <div
-      {...(showSelect
-        ? {
-            role: "button" as const,
-            tabIndex: 0,
-            onClick: () => onSelect(item.source.id),
-            onKeyDown: (e: React.KeyboardEvent) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                onSelect(item.source.id);
-              }
-            },
-          }
-        : {})}
-      className={`flex flex-col gap-3 rounded-2xl border p-3 text-left transition-colors sm:flex-row sm:items-center sm:justify-between ${
+      className={`flex flex-col gap-3 rounded-lg border p-3 text-left transition-colors sm:flex-row sm:items-center sm:justify-between ${
         isSelected
           ? "border-accent bg-accent/10 ring-1 ring-accent dark:bg-accent/15"
           : "border-border/70 bg-white hover:border-accent/30 hover:bg-blue-50/60 dark:border-border-dark dark:bg-neutral-950 dark:hover:border-accent/30 dark:hover:bg-neutral-900"
-      } ${showSelect ? "cursor-pointer" : ""}`}
+      }`}
     >
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="truncate text-sm font-semibold text-neutral-800 dark:text-neutral-200">
-            {item.source.name}
-          </span>
-          {isSelected && showSelect && (
-            <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-accent dark:text-blue-400">
-              Selected
+          {showSelect ? (
+            <button
+              type="button"
+              onClick={() => onSelect(item.source.id)}
+              aria-pressed={isSelected}
+              className="min-w-0 truncate text-left text-sm font-semibold text-neutral-800 underline-offset-4 hover:underline dark:text-neutral-200"
+            >
+              {item.source.name}
+            </button>
+          ) : (
+            <span className="truncate text-sm font-semibold text-neutral-800 dark:text-neutral-200">
+              {item.source.name}
             </span>
           )}
           {item.status === "done" && (
@@ -145,10 +137,7 @@ const QueueItem = memo(function QueueItem({
         {canReset && (
           <button
             type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onReset(item.source.id);
-            }}
+            onClick={() => onReset(item.source.id)}
             className="min-h-9 shrink-0 rounded-xl p-2 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-accent dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-blue-400"
             aria-label={`Convert ${item.source.name} again`}
             title="Convert again"
@@ -158,10 +147,7 @@ const QueueItem = memo(function QueueItem({
         )}
         <button
           type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onRemove(item.source.id);
-          }}
+          onClick={() => onRemove(item.source.id)}
           className="min-h-9 shrink-0 rounded-xl p-2 text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-red-600 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-red-400"
           aria-label={`Remove ${item.source.name}`}
         >
@@ -262,7 +248,7 @@ export function ImageQueue({
           <button
             type="button"
             onClick={handleClick}
-            className={`flex ${emptyDropZoneClass} w-full flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed px-4 text-center transition-colors ${
+            className={`flex ${emptyDropZoneClass} w-full flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-4 text-center transition-colors ${
               isDragging
                 ? "border-accent bg-accent/10"
                 : "border-neutral-300 bg-neutral-50/70 hover:border-accent/70 hover:bg-blue-50 dark:border-neutral-800 dark:bg-black dark:hover:bg-neutral-950"
@@ -272,7 +258,7 @@ export function ImageQueue({
               <UploadIcon width={32} height={32} />
             </span>
             <span className="text-base font-semibold text-neutral-800 dark:text-neutral-200">
-              Drop images here or click to browse
+              Choose images or drop them here
             </span>
             <span className="text-sm text-neutral-500 dark:text-neutral-400">
               JPG, PNG, WebP, AVIF, HEIC
@@ -302,7 +288,7 @@ export function ImageQueue({
               onClick={onClear}
               className="min-h-9 rounded-xl border border-border bg-white px-3 text-xs font-semibold text-neutral-700 transition-colors hover:bg-neutral-50 dark:border-border-dark dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-900"
             >
-              Clear All
+              Clear queue
             </button>
           )}
           <button
@@ -311,7 +297,7 @@ export function ImageQueue({
             className="flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-border bg-white px-3 text-xs font-semibold text-neutral-700 transition-colors hover:bg-neutral-50 dark:border-border-dark dark:bg-neutral-950 dark:text-neutral-300 dark:hover:bg-neutral-900"
           >
             <UploadIcon width={14} height={14} />
-            Add Image
+            Add images
           </button>
         </div>
       </div>

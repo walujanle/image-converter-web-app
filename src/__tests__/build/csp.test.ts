@@ -208,10 +208,11 @@ describe("buildHeadersFile", () => {
     expect(buildHeadersFile(csp)).toContain(`Content-Security-Policy: ${csp}`);
   });
 
-  it("carries the isolation headers the engine depends on", () => {
+  it("keeps single-threaded WASM available without enforcing cross-origin isolation", () => {
     const file = buildHeadersFile(buildContentSecurityPolicy());
-    expect(file).toContain("Cross-Origin-Embedder-Policy: require-corp");
-    expect(file).toContain("Cross-Origin-Opener-Policy: same-origin");
+    expect(file).toContain("script-src 'self' 'wasm-unsafe-eval'");
+    expect(file).not.toContain("Cross-Origin-Embedder-Policy");
+    expect(file).not.toContain("Cross-Origin-Opener-Policy");
   });
 
   it("keeps the service worker uncached and the hashed assets immutable", () => {

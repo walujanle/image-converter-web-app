@@ -299,7 +299,7 @@ Production builds emit `service-worker.js` from `vite.config.ts`.
 Behavior:
 
 - Vite emits content-hashed assets for JS, CSS, worker chunks, and WASM files.
-- The generated service worker precaches `/`, `/index.html`, hashed app assets, worker chunks, and WASM assets.
+- The generated service worker precaches `/`, `/index.html`, hashed app assets, and worker chunks. It caches WASM assets as the browser requests them.
 - The cache name includes a SHA-256 hash derived from the precache URL list.
 - When a build changes emitted filenames, the cache name changes and old app caches are deleted on activation.
 - `src/data/appCache.ts` registers the service worker only in production and clears same-origin app caches/service workers during development to avoid stale dev behavior.
@@ -333,11 +333,11 @@ Runtime security choices:
 - Content validation before conversion.
 - Filename sanitization before downloads.
 - Worker isolation for CPU-heavy work.
-- Production static headers are rendered by `src/build/csp.ts` and emitted to `dist/_headers` during the build, defining a Content-Security-Policy, HSTS, Referrer-Policy, Permissions-Policy, nosniff, frame denial, COOP/COEP, CORP, and immutable cache directives. Generating them is what keeps the deployed policy and the preview server's from drifting apart.
+- Production static headers are rendered by `src/build/csp.ts` and emitted to `dist/_headers` during the build, defining a Content-Security-Policy, HSTS, Referrer-Policy, Permissions-Policy, nosniff, frame denial, and immutable cache directives. Generating them is what keeps the deployed policy and the preview server's from drifting apart.
 - The CSP keeps `script-src 'self'` and needs two relaxations: `'wasm-unsafe-eval'` to compile the engine and `'unsafe-inline'` in `style-src` for Tailwind's injected styles. `vite.config.ts` renders the preview server's headers from the same `buildContentSecurityPolicy()` call that produces `dist/_headers`, so `bun run preview` exercises the real policy. It was verified with an end-to-end conversion producing zero violation events.
 - The CSP is strict by default and has two build-time extension points, both empty unless set: `CSP_SCRIPT_ORIGINS` widens `script-src`, `CSP_CONNECT_ORIGINS` widens `connect-src`. They exist for platforms that inject their own scripts; neither list can reach the other's directive, and an invalid value in either fails the build rather than emitting an unintended policy.
 - `connect-src 'self'` is what makes "your files are never uploaded" enforceable by the browser rather than only true by inspection. The app itself never needs `CSP_CONNECT_ORIGINS` — it has no upload API and contacts no third party — so a deployment that sets it is knowingly trading part of that guarantee for a host feature. `docs/deployment.md` states the tradeoff and what to list.
-- **The `_headers` format is host-specific and is ignored silently everywhere else.** On an unsupported host the app ships with no security headers and possibly without the COOP/COEP isolation the engine needs. Some platforms also override individual headers from their own settings, so the live response can differ from the generated file. `docs/deployment.md` carries nginx, Apache, and Caddy equivalents and a post-deploy verification command. Re-check after any host migration.
+- **The `_headers` format is host-specific and is ignored silently everywhere else.** On an unsupported host the app ships with no security headers. The published single-threaded engine runs without cross-origin isolation. Some platforms also override individual headers from their own settings, so the live response can differ from the generated file. `docs/deployment.md` carries nginx, Apache, and Caddy equivalents and a post-deploy verification command. Re-check after any host migration.
 
 Compliance note:
 

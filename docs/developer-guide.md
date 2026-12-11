@@ -346,7 +346,7 @@ Do not add metadata behavior without considering:
 
 ### Production Cache
 
-The service worker is generated at build time by `vite.config.ts`. It precaches hashed build assets and deletes older app caches when the generated cache name changes. Keep cache changes tied to tests/build verification because stale WASM assets can break runtime behavior.
+The service worker is generated at build time by `vite.config.ts`. It precaches the app shell, caches WASM on request, and clears older app caches when the build cache name changes. Keep cache changes tied to tests/build verification because stale WASM assets can break runtime behavior.
 
 `vite.config.ts` also maps the WASM package's browser-unreachable Node fallback imports to small browser shims under `src/shims/`. Keep those aliases unless the package exposes a browser-only export that makes them unnecessary.
 
@@ -461,7 +461,7 @@ Touch points usually include:
 Risks:
 
 - Serving stale WASM.
-- Breaking COOP/COEP.
+- Blocking WebAssembly compilation or worker asset requests.
 - Installing service workers during development.
 
 ### Change Metadata Behavior

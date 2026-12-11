@@ -98,8 +98,8 @@ export function useEngineInstall(
 
             setState({
               phase: "cached",
-              title: "Converter engine installed",
-              message: "Engine assets are cached for faster repeat visits.",
+              title: "Offline app shell ready",
+              message: "Output formats are cached as you use them.",
               visible: true,
             });
             hideAfter(READY_HIDE_DELAY_MS);

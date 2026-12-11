@@ -298,7 +298,7 @@ describe("WorkerPool", () => {
     pool.terminate();
   });
 
-  it("recycles a worker after maxTasksPerWorker tasks (lines 74-87)", async () => {
+  it("retires a worker without creating an idle replacement", async () => {
     const pool = new WorkerPool(1, 1);
 
     const resolveTask = async () => {
@@ -333,12 +333,13 @@ describe("WorkerPool", () => {
     await p1;
 
     expect(workerMocks[0].terminate).toHaveBeenCalled();
-    expect(workerMocks.length).toBeGreaterThanOrEqual(2);
+    expect(workerMocks).toHaveLength(1);
+    expect(pool.getStats().totalWorkers).toBe(0);
 
     pool.terminate();
   });
 
-  it("processes queued tasks after recycling creates a new worker (lines 86-117)", async () => {
+  it("processes queued tasks after the current worker retires", async () => {
     const pool = new WorkerPool(1, 1);
 
     const resolveTask = (mockIndex: number) => {
@@ -381,7 +382,8 @@ describe("WorkerPool", () => {
 
     await new Promise((resolve) => setTimeout(resolve, 10));
 
-    expect(workerMocks.length).toBeGreaterThanOrEqual(2);
+    expect(workerMocks).toHaveLength(2);
+    expect(pool.getStats().busyWorkers).toBe(1);
 
     resolveTask(workerMocks.length - 1);
     await p2;

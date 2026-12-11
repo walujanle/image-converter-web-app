@@ -91,6 +91,25 @@ describe("ConcurrencyQueue", () => {
     expect(queue.inFlight).toBe(0);
   });
 
+  it("waits for budget capacity even when there is an idle worker", async () => {
+    const queue = new ConcurrencyQueue(3, 5);
+    let finish!: () => void;
+    const heavyTask = queue.enqueue({
+      weight: 4,
+      run: () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    });
+    const lighterTask = queue.enqueue({ weight: 2, run: async () => "done" });
+
+    expect(queue.inFlight).toBe(1);
+    expect(queue.pending).toBe(1);
+    finish();
+    await heavyTask;
+    await expect(lighterTask).resolves.toBe("done");
+  });
+
   it("reports correct pending count when queue is full", async () => {
     const queue = new ConcurrencyQueue(1);
     let resolveTask!: () => void;

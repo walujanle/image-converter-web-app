@@ -1,55 +1,52 @@
-import { getImageDimensions } from "@walujanle/image-converter-wasm";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { decodeImageDimensions } from "@/utils/imageDimensions";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@walujanle/image-converter-wasm", () => ({
-  getImageDimensions: vi.fn(),
-}));
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.resetModules();
+});
 
-const getImageDimensionsMock = vi.mocked(getImageDimensions);
+function mockWorker() {
+  const listeners = new Map<string, (event?: unknown) => void>();
+  const postMessage = vi.fn();
+  const terminate = vi.fn();
+  vi.stubGlobal(
+    "Worker",
+    class {
+      postMessage = postMessage;
+      terminate = terminate;
+      addEventListener(kind: string, callback: (event?: unknown) => void) {
+        listeners.set(kind, callback);
+      }
+    },
+  );
+  return { listeners, postMessage, terminate };
+}
 
 describe("decodeImageDimensions", () => {
-  beforeEach(() => {
-    getImageDimensionsMock.mockReset();
+  it("shares a worker probe for the same File and retires the idle worker", async () => {
+    vi.useFakeTimers();
+    const { listeners, postMessage, terminate } = mockWorker();
+    const { decodeImageDimensions } = await import("@/utils/imageDimensions");
+    const file = new File(["photo"], "Photo.JPG");
+    const first = decodeImageDimensions(file);
+    const second = decodeImageDimensions(file);
+    expect(first).toBe(second);
+    expect(postMessage).toHaveBeenCalledExactlyOnceWith({ file, id: 1 });
+    listeners.get("message")?.({
+      data: { id: 1, dimensions: { width: 640, height: 480 } },
+    });
+    await expect(first).resolves.toEqual({ width: 640, height: 480 });
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(terminate).toHaveBeenCalledOnce();
   });
 
-  it("passes bytes and lowercase extension to the WASM package", async () => {
-    getImageDimensionsMock.mockResolvedValue({ width: 640, height: 480 });
-    const file = new File([new Uint8Array([1, 2, 3])], "Photo.JPG", {
-      type: "image/jpeg",
-    });
-
-    await expect(decodeImageDimensions(file)).resolves.toEqual({
-      width: 640,
-      height: 480,
-    });
-
-    expect(getImageDimensionsMock).toHaveBeenCalledTimes(1);
-    const [bytes, extension] = getImageDimensionsMock.mock.calls[0];
-    expect(Array.from(bytes)).toEqual([1, 2, 3]);
-    expect(extension).toBe("jpg");
-  });
-
-  it("uses an empty extension when the filename has no suffix", async () => {
-    getImageDimensionsMock.mockResolvedValue({ width: 1, height: 1 });
-    const file = new File([new Uint8Array([9])], "image", {
-      type: "application/octet-stream",
-    });
-
-    await expect(decodeImageDimensions(file)).resolves.toEqual({
-      width: 1,
-      height: 1,
-    });
-
-    expect(getImageDimensionsMock.mock.calls[0][1]).toBe("");
-  });
-
-  it("returns null when package decoding fails", async () => {
-    getImageDimensionsMock.mockRejectedValue(new Error("decode failed"));
-    const file = new File([new Uint8Array([0])], "bad.avif", {
-      type: "image/avif",
-    });
-
-    await expect(decodeImageDimensions(file)).resolves.toBeNull();
+  it("resolves pending probes when the worker fails", async () => {
+    const { listeners, terminate } = mockWorker();
+    const { decodeImageDimensions } = await import("@/utils/imageDimensions");
+    const result = decodeImageDimensions(new File(["bad"], "bad.avif"));
+    listeners.get("error")?.();
+    await expect(result).resolves.toBeNull();
+    expect(terminate).toHaveBeenCalledOnce();
   });
 });

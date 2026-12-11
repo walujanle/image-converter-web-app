@@ -88,6 +88,7 @@ export type WorkerRequest = WorkerWarmupRequest | WorkerConvertRequest;
 export interface WorkerWarmupRequest {
   id: string;
   kind: "warmup";
+  format: OutputFormat;
 }
 
 export interface WorkerConvertRequest {

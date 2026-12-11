@@ -105,7 +105,7 @@ export function HomePage() {
   }, [completedCount, items.length]);
 
   return (
-    <main className="mx-auto flex min-h-svh max-w-450 flex-col gap-6 p-3 sm:gap-8 sm:p-6 lg:p-8 xl:px-12">
+    <main className="mx-auto flex min-h-svh max-w-7xl flex-col gap-4 p-3 sm:gap-6 sm:p-6 lg:p-8">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:rounded-xl focus:bg-accent focus:px-4 focus:py-2 focus:text-white"
@@ -114,20 +114,21 @@ export function HomePage() {
       </a>
       <EngineInstallToast state={engineInstallState} />
 
-      <header className="rounded-3xl border border-white/80 bg-white/90 p-3 shadow-sm shadow-neutral-900/5 backdrop-blur-xl dark:border-white/10 dark:bg-black/80 sm:p-4">
+      <header className="rounded-xl border border-border bg-white p-3 dark:border-border-dark dark:bg-neutral-950 sm:p-4">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
-            <h1 className="truncate text-lg font-bold tracking-tight text-neutral-950 dark:text-neutral-50 sm:text-xl">
+            <h1 className="truncate text-lg font-bold text-neutral-950 dark:text-neutral-50 sm:text-2xl">
               Image Converter Web App
             </h1>
             <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400 sm:text-sm">
-              Client-side batch conversion. Your files are never uploaded.
+              Convert a single image or a batch of files in your browser.
             </p>
           </div>
           <div className="flex items-center justify-between gap-3 lg:justify-end">
             <div className="grid min-w-40 grid-cols-2 rounded-2xl border border-border bg-neutral-100 p-1 dark:border-border-dark dark:bg-neutral-950">
               <button
                 type="button"
+                disabled={isRunning}
                 onClick={() => setMode("simple")}
                 aria-pressed={mode === "simple"}
                 className={`min-h-10 rounded-xl px-3 text-sm font-semibold transition-colors ${
@@ -140,6 +141,7 @@ export function HomePage() {
               </button>
               <button
                 type="button"
+                disabled={isRunning}
                 onClick={() => setMode("advanced")}
                 aria-pressed={mode === "advanced"}
                 className={`min-h-10 rounded-xl px-3 text-sm font-semibold transition-colors ${
@@ -167,51 +169,6 @@ export function HomePage() {
         </div>
       </header>
 
-      {mode === "advanced" && (
-        <div className="flex flex-col gap-4 md:hidden">
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setIsControlsModalOpen(true)}
-              className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border border-white/80 bg-white/90 p-3 shadow-sm dark:border-white/10 dark:bg-neutral-950"
-            >
-              <SlidersIcon className="text-accent" />
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-neutral-600 dark:text-neutral-400">
-                Settings
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsPresetsModalOpen(true)}
-              className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border border-white/80 bg-white/90 p-3 shadow-sm dark:border-white/10 dark:bg-neutral-950"
-            >
-              <BookmarkIcon className="text-accent" />
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-neutral-600 dark:text-neutral-400">
-                Presets
-              </span>
-            </button>
-          </div>
-          <ImageQueue
-            items={items}
-            selectedId={selectedAdvancedItemId}
-            showSelect={mode === "advanced"}
-            onSelect={selectAdvancedItem}
-            onRemoveItem={removeItem}
-            onResetItem={resetItem}
-            onAddItems={addItems}
-            onClear={clearItems}
-          />
-          <BatchActions
-            items={items}
-            settings={settings}
-            isRunning={isRunning}
-            onStart={runBatch}
-            onCancel={cancelBatch}
-            onResetFinished={resetFinishedItems}
-          />
-        </div>
-      )}
-
       {statusMessage && (
         <div
           role="status"
@@ -227,63 +184,55 @@ export function HomePage() {
         id="main-content"
         tabIndex={-1}
         aria-label="Workspace"
-        className={`grid grid-cols-1 gap-5 sm:gap-6 ${mode === "simple" ? "xl:grid-cols-3" : "hidden md:grid md:grid-cols-2 lg:grid-cols-[minmax(300px,0.9fr)_minmax(360px,1.25fr)_minmax(300px,0.9fr)]"}`}
+        className={
+          mode === "advanced"
+            ? "grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(18rem,22rem)] md:items-start"
+            : "min-w-0"
+        }
       >
         {mode === "simple" ? (
-          <div className="w-full xl:col-span-3">
-            <SimpleMode
-              settings={settings}
-              items={items}
-              isRunning={isRunning}
-              onSettingsChange={setSettings}
-              onConvert={runBatch}
-              onCancel={cancelBatch}
-              onRemoveItem={removeItem}
-              onResetItem={resetItem}
-              onResetFinished={resetFinishedItems}
-              onAddItems={addItems}
-            />
-          </div>
+          <SimpleMode
+            settings={settings}
+            items={items}
+            isRunning={isRunning}
+            onSettingsChange={setSettings}
+            onConvert={runBatch}
+            onCancel={cancelBatch}
+            onRemoveItem={removeItem}
+            onResetItem={resetItem}
+            onResetFinished={resetFinishedItems}
+            onAddItems={addItems}
+            onClear={clearItems}
+          />
         ) : (
           <>
-            <div className="flex flex-col gap-4 md:order-2 lg:order-1">
-              <div className="flex flex-col gap-4 lg:hidden">
-                <ImageQueue
-                  items={items}
-                  selectedId={selectedAdvancedItemId}
-                  showSelect={mode === "advanced"}
-                  onSelect={selectAdvancedItem}
-                  onRemoveItem={removeItem}
-                  onResetItem={resetItem}
-                  onAddItems={addItems}
-                  onClear={clearItems}
-                />
-                <BatchActions
-                  items={items}
-                  settings={settings}
-                  isRunning={isRunning}
-                  onStart={runBatch}
-                  onCancel={cancelBatch}
-                  onResetFinished={resetFinishedItems}
-                />
+            <div className="flex min-w-0 flex-col gap-4">
+              <div className="grid grid-cols-2 gap-2 md:hidden">
+                <button
+                  type="button"
+                  onClick={() => setIsControlsModalOpen(true)}
+                  className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-white px-3 dark:border-border-dark dark:bg-neutral-950"
+                >
+                  <SlidersIcon className="text-accent" />
+                  <span className="text-sm font-medium text-neutral-600 dark:text-neutral-400">
+                    Settings
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsPresetsModalOpen(true)}
+                  className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border bg-white px-3 dark:border-border-dark dark:bg-neutral-950"
+                >
+                  <BookmarkIcon className="text-accent" />
+                  <span className="text-sm font-medium text-neutral-600 dark:text-neutral-400">
+                    Presets
+                  </span>
+                </button>
               </div>
-              <div className="hidden lg:flex flex-col gap-4">
-                <ControlsPanel
-                  settings={settings}
-                  onChange={setSettings}
-                  onChangeCrop={setCrop}
-                  onReset={resetSettings}
-                  referenceAspectRatio={referenceAspectRatio}
-                  selectedItem={selectedItem}
-                />
-              </div>
-            </div>
-
-            <div className="order-2 hidden flex-col gap-4 lg:flex">
               <ImageQueue
                 items={items}
                 selectedId={selectedAdvancedItemId}
-                showSelect={mode === "advanced"}
+                showSelect
                 onSelect={selectAdvancedItem}
                 onRemoveItem={removeItem}
                 onResetItem={resetItem}
@@ -299,37 +248,27 @@ export function HomePage() {
                 onResetFinished={resetFinishedItems}
               />
             </div>
-
-            <div className="flex flex-col gap-4 md:order-1 lg:order-3">
-              <div className="hidden flex-col gap-4 md:flex lg:hidden">
-                <ControlsPanel
-                  settings={settings}
-                  onChange={setSettings}
-                  onChangeCrop={setCrop}
-                  onReset={resetSettings}
-                  referenceAspectRatio={referenceAspectRatio}
-                  selectedItem={selectedItem}
-                />
-                <PresetManager
-                  presets={presets}
-                  onSave={saveCurrent}
-                  onApply={apply}
-                  onRemove={remove}
-                  onExport={exportAll}
-                  onImport={importFrom}
-                />
-              </div>
-              <div className="hidden flex-col gap-4 lg:flex">
-                <PresetManager
-                  presets={presets}
-                  onSave={saveCurrent}
-                  onApply={apply}
-                  onRemove={remove}
-                  onExport={exportAll}
-                  onImport={importFrom}
-                />
-              </div>
-            </div>
+            <aside
+              aria-label="Conversion settings and presets"
+              className="hidden min-w-0 flex-col gap-4 md:flex"
+            >
+              <ControlsPanel
+                settings={settings}
+                onChange={setSettings}
+                onChangeCrop={setCrop}
+                onReset={resetSettings}
+                referenceAspectRatio={referenceAspectRatio}
+                selectedItem={selectedItem}
+              />
+              <PresetManager
+                presets={presets}
+                onSave={saveCurrent}
+                onApply={apply}
+                onRemove={remove}
+                onExport={exportAll}
+                onImport={importFrom}
+              />
+            </aside>
           </>
         )}
       </section>

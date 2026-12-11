@@ -1,34 +1,51 @@
-export interface Task<T> {
+interface Task<T> {
   run: () => Promise<T>;
+  weight?: number;
 }
+
+type PendingTask = { weight: number; start: () => void };
 
 export class ConcurrencyQueue {
   private active = 0;
-  private queue: Array<() => void> = [];
+  private used = 0;
+  private queue: PendingTask[] = [];
 
-  constructor(private readonly limit: number) {
-    if (limit < 1) throw new Error("Concurrency limit must be >= 1");
+  constructor(
+    private readonly limit: number,
+    private readonly budget: number = limit,
+  ) {
+    if (limit < 1 || budget < 1) throw new Error("Invalid queue capacity");
   }
 
   public enqueue<T>(task: Task<T>): Promise<T> {
+    const weight = Math.max(1, Math.min(this.budget, task.weight ?? 1));
     return new Promise<T>((resolve, reject) => {
-      const attempt = (): void => {
+      const start = async () => {
         this.active += 1;
-        task
-          .run()
-          .then(resolve, reject)
-          .finally(() => {
-            this.active -= 1;
-            const next = this.queue.shift();
-            if (next) next();
-          });
+        this.used += weight;
+        try {
+          const result = await task.run();
+          resolve(result);
+        } catch (error) {
+          reject(error);
+        } finally {
+          this.active -= 1;
+          this.used -= weight;
+          this.drain();
+        }
       };
-      if (this.active < this.limit) {
-        attempt();
-      } else {
-        this.queue.push(attempt);
-      }
+      this.queue.push({ weight, start });
+      this.drain();
     });
+  }
+
+  private drain(): void {
+    while (this.active < this.limit) {
+      const next = this.queue[0];
+      if (!next || this.used + next.weight > this.budget) return;
+      this.queue.shift();
+      next.start();
+    }
   }
 
   public get inFlight(): number {

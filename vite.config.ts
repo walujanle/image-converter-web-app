@@ -32,7 +32,7 @@ function serviceWorkerPlugin(): Plugin {
       const assetUrls = Object.keys(bundle)
         .filter((fileName) => fileName !== "service-worker.js")
         .filter((fileName) =>
-          /\.(?:html|js|css|wasm|png|jpg|jpeg|webp|avif|ico|webmanifest)$/i.test(
+          /\.(?:html|js|css|png|jpg|jpeg|webp|avif|ico|webmanifest)$/i.test(
             fileName,
           ),
         )
@@ -133,17 +133,9 @@ export default defineConfig(({ mode }) => {
   });
 
   return {
-    server: {
-      headers: {
-        "Cross-Origin-Embedder-Policy": "require-corp",
-        "Cross-Origin-Opener-Policy": "same-origin",
-      },
-    },
     preview: {
       headers: {
         "Content-Security-Policy": productionCsp,
-        "Cross-Origin-Embedder-Policy": "require-corp",
-        "Cross-Origin-Opener-Policy": "same-origin",
       },
     },
     optimizeDeps: {
