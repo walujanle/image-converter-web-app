@@ -2,7 +2,7 @@
 
 A browser-native image converter for batch image processing. Files are processed locally in the browser with Web Workers and the `@walujanle/image-converter-wasm` Rust/WebAssembly package. This repository does not include an upload API.
 
-**Current project version**: `1.1.2 - Stable Version` (feature-complete; maintained as an archive)
+**Current project version**: `1.1.3 - Stable Version` (feature-complete; maintained as an archive)
 
 ## What It Does
 
@@ -21,7 +21,7 @@ A browser-native image converter for batch image processing. Files are processed
 ## Tech Stack
 
 - React 19
-- TypeScript 6
+- TypeScript 7
 - Node 24 LTS
 - Vite 8
 - Bun
@@ -40,6 +40,8 @@ Image processing is not implemented directly in this web app. The conversion eng
 The web app uses that package from its Web Worker boundary for image decoding, crop, resize, encoding, metadata handling, and output dimension parsing. UI, queueing, presets, storage, downloads, ZIP packaging, cache registration, and service-worker generation stay in this repository.
 
 ## Quick Start
+
+Install Node.js 24 LTS and Bun 1.4.5 before building.
 
 ```bash
 bun install
@@ -62,9 +64,11 @@ bun run audit
 Build and preview:
 
 ```bash
-bun run build
+bun run production
 bun run preview
 ```
+
+`bun run production` installs the dependencies from `bun.lock` and builds `dist/`.
 
 ## Documentation
 
@@ -142,13 +146,12 @@ Full WCAG conformance still requires manual assistive technology testing and aut
 
 ## Validation Baseline
 
-Last verified on 2026-07-28, against `@walujanle/image-converter-wasm` 1.1.0, TypeScript 6.0.3, Node 24.14.0, and Bun 1.3.14:
+The 1.1.3 release uses WASM engine 1.1.0, TypeScript 7.0.2, Node 24 and Bun 1.4.5.
 
 - `bun run lint`: passed, on Biome's `recommended` preset.
 - `bun run check`: passed, including formatting and import order.
 - `bun run typecheck`: passed.
 - `bun run test`: 321 tests passed across 21 test files.
-- `bun run test:coverage`: passed, 44.92% statements and 42.71% branches, measured across all of `src/`.
 - `bun run audit`: no vulnerabilities found.
 - `bun run build`: passed.
 

@@ -234,4 +234,4 @@ resolves the same tree the release was verified against. Do not run `bun update`
 archived checkout without re-running the full verification sequence in
 `docs/developer-guide.md`.
 
-Verified toolchain: **Node 24.14.0**, **Bun 1.3.14**, **TypeScript 6.0.3**.
+Install **Node 24 LTS** and **Bun 1.4.5** once. Run `bun run production` to install dependencies from the frozen lockfile and build `dist/` with TypeScript 7.0.2.

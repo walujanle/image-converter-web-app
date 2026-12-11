@@ -3,14 +3,12 @@ import { fileURLToPath, URL } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin } from "vite";
-import topLevelAwait from "vite-plugin-top-level-await";
-import wasm from "vite-plugin-wasm";
 import {
   buildContentSecurityPolicy,
   buildHeadersFile,
   parseConnectOrigins,
   parseScriptOrigins,
-} from "./src/build/csp";
+} from "./src/build/csp.ts";
 
 function headersPlugin(csp: string): Plugin {
   return {
@@ -154,8 +152,6 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       tailwindcss(),
-      wasm(),
-      topLevelAwait(),
       serviceWorkerPlugin(),
       headersPlugin(productionCsp),
     ],

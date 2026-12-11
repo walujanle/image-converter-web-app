@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+# v1.1.3 - 11 December 2026
+
+- Upgrade the web toolchain and runtime dependencies and refresh the frozen Bun lockfile.
+- Add `bun run production` to install frozen dependencies and build with an existing Node.js and Bun setup. Use Vite's native handling of the WASM asset URLs and ES modules.
+
 # v1.1.2 - 28 July 2026
 
 The 1.1.1 Content-Security-Policy was strict enough to block scripts that a hosting
