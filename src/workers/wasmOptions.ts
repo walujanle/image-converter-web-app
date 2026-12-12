@@ -15,6 +15,8 @@ export function mapToWasmFormat(format: OutputFormat): WasmOutputFormat {
 export function createWasmConvertOptions(
   settings: ConverterSettings,
 ): ConvertOptions {
+  const lossless =
+    settings.format === "webp" && settings.compressionMode === "lossless";
   const hasCrop =
     settings.cropEnabled &&
     (settings.crop.top > 0 ||
@@ -24,10 +26,10 @@ export function createWasmConvertOptions(
 
   return {
     format: mapToWasmFormat(settings.format),
-    quality: Math.round(settings.quality * 100),
+    // Archive uses near-lossless preprocessing at WebP quality 95–99.
+    quality: lossless ? 100 : Math.round(settings.quality * 100),
     pngCompressed: settings.pngCompressed,
-    lossless:
-      settings.format === "webp" && settings.compressionMode === "lossless",
+    lossless,
     resize: settings.resizeEnabled,
     targetWidth: settings.resizeWidth > 0 ? settings.resizeWidth : undefined,
     targetHeight: settings.resizeHeight > 0 ? settings.resizeHeight : undefined,

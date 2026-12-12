@@ -45,16 +45,26 @@ const INTENT_OPTIONS: { value: EncodeIntent; label: string }[] = [
 
 function describeIntent(settings: ConverterSettings): string {
   const quality = Math.round(settings.quality * 100);
-  switch (settings.intent) {
-    case "Archive":
-      return "Full chroma for JPG, the slowest AVIF pass for best compression, and near-lossless WebP at 95% or above.";
-    case "Social":
-      return quality > SOCIAL_QUALITY_CEILING
-        ? `Quality is capped at ${SOCIAL_QUALITY_CEILING}%. GPS and device serial numbers are removed.`
-        : "Chroma is subsampled and AVIF encodes faster. GPS and device serial numbers are removed.";
-    default:
-      return "Quality is used exactly as set.";
+  if (settings.intent === "Archive") {
+    switch (settings.format) {
+      case "jpeg":
+        return "Uses full chroma to preserve color detail.";
+      case "png":
+        return "Uses the strongest lossless PNG compression.";
+      case "webp":
+        return settings.compressionMode === "lossless" || quality === 100
+          ? "Uses lossless WebP compression."
+          : "Uses near-lossless WebP at quality 95% to 99%.";
+      case "avif":
+        return "Spends more time encoding AVIF for better compression.";
+    }
   }
+  if (settings.intent === "Social") {
+    return quality > SOCIAL_QUALITY_CEILING
+      ? `Quality is capped at ${SOCIAL_QUALITY_CEILING}%. GPS and device serial numbers are removed.`
+      : "Chroma is subsampled and AVIF encodes faster. GPS and device serial numbers are removed.";
+  }
+  return "Quality is used exactly as set.";
 }
 
 function clampResolution(value: number): number {
@@ -184,6 +194,7 @@ export function ControlsPanel({
   referenceAspectRatio,
   selectedItem,
 }: ControlsPanelProps) {
+  const archiveCompression = settings.intent === "Archive";
   const formatOptions = SUPPORTED_OUTPUT_FORMATS.map((f) => ({
     value: f,
     label: FORMAT_LABEL[f],
@@ -473,8 +484,13 @@ export function ControlsPanel({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {settings.format === "png" && (
             <Toggle
-              label="PNG compression"
-              checked={settings.pngCompressed}
+              label={
+                archiveCompression
+                  ? "PNG compression (set by Archive)"
+                  : "PNG compression"
+              }
+              checked={archiveCompression || settings.pngCompressed}
+              disabled={archiveCompression}
               onChange={(next) => onChange({ pngCompressed: next })}
             />
           )}

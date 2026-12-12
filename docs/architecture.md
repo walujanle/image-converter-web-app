@@ -50,9 +50,11 @@ The web app repository is licensed as AGPL-3.0-only to align with that runtime d
 The boundary is intentionally narrow:
 
 - `src/workers/converter.worker.ts` imports `convertImageWithInfo` and `init` from `@walujanle/image-converter-wasm`.
-- `src/utils/imageDimensions.ts` imports `getImageDimensions` from `@walujanle/image-converter-wasm` for UI dimension discovery.
+- `src/workers/dimensions.worker.ts` calls the package's `getImageDimensions` for the UI probe managed by `src/utils/imageDimensions.ts`.
 - UI settings are translated into the package public options shape in `src/workers/wasmOptions.ts`.
 - Decode, crop, resize, encode, metadata extraction, metadata injection, metadata verification where supported, and output dimension parsing belong to the package.
+
+The worker passes quality 100 for explicit WebP Lossless, so Archive skips the near-lossless preprocessing it can apply at other quality settings. For PNG, the engine applies stronger compression whenever Archive is selected. The UI shows that effective setting and preserves the stored toggle for other intents.
 - The web app must not reintroduce browser-side image processing libraries for those responsibilities.
 
 ## Runtime Flow
@@ -371,23 +373,6 @@ Treat these as high risk and add focused regression tests:
 
 ## Validation Baseline
 
-Latest verified commands from the stable-readiness audit:
-
-```bash
-bun run lint
-bun run typecheck
-bun run test
-bun run test:coverage
-bun run audit
-bun run build
-```
-
-Latest verified on 2026-07-28: **21 test files, 321 tests passing**; coverage **44.92%
-statements / 42.71% branches measured across all of `src/`**. Dependency audit found no
-vulnerabilities.
-
-The coverage figure replaced an earlier 96.57% that measured only the pure layers and
-excluded the store, hooks, components, and worker bridge. See `docs/README.md` for why
-the lower number is the more useful one.
+The documentation index records the toolchain, checks, and browser behavior verified for the current release. [Validation results](./README.md#validation-baseline)
 
 Do not claim legal compliance, full accessibility certification, or final deployment security from repository checks alone.

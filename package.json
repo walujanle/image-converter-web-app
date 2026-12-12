@@ -1,6 +1,6 @@
 {
   "name": "image-converter-web-app",
-  "version": "1.1.4",
+  "version": "1.1.5",
   "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",
@@ -24,7 +24,7 @@
     "production": "bun install --frozen-lockfile && bun run build"
   },
   "dependencies": {
-    "@walujanle/image-converter-wasm": "1.1.0",
+    "@walujanle/image-converter-wasm": "1.1.2",
     "jszip": "3.10.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",

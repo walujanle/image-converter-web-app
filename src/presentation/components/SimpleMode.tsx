@@ -68,6 +68,7 @@ export function SimpleMode({
 }: SimpleModeProps) {
   const { downloadAll, downloadBatch, isZipping, zipProgress } =
     useBatchDownload();
+  const archiveCompression = settings.intent === "Archive";
 
   useEffect(() => {
     if (settings.format !== "png" && settings.compressionMode !== "lossy") {
@@ -224,8 +225,13 @@ export function SimpleMode({
           <div className="mt-4 flex flex-col gap-3">
             {settings.format === "png" && (
               <Toggle
-                label="Optimize PNG"
-                checked={settings.pngCompressed}
+                label={
+                  archiveCompression
+                    ? "PNG compression (set by Archive)"
+                    : "Optimize PNG"
+                }
+                checked={archiveCompression || settings.pngCompressed}
+                disabled={archiveCompression}
                 onChange={(next) => onSettingsChange({ pngCompressed: next })}
               />
             )}

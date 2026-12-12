@@ -5,7 +5,7 @@
     "": {
       "name": "image-converter-web-app",
       "dependencies": {
-        "@walujanle/image-converter-wasm": "1.1.0",
+        "@walujanle/image-converter-wasm": "1.1.2",
         "jszip": "3.10.2",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -211,7 +211,7 @@
 
     "@vitest/spy": ["@vitest/spy@5.1.2", "", {}, "sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA=="],
 
-    "@walujanle/image-converter-wasm": ["@walujanle/image-converter-wasm@1.1.0", "", {}, "sha512-C7PNlmJyZvyy2TllK342+7KjbSkNDE4mjKD2TvFNUogSLSgadZEeMztcDpQlL/iB0Q6AAW6hYZD11td9D84USQ=="],
+    "@walujanle/image-converter-wasm": ["@walujanle/image-converter-wasm@1.1.2", "", {}, "sha512-HrZ+1qXOZcoFh2VbpTcMQ+prJmGAUDGb7F6ndJkeyCXNu9kiFSoW5GxVtE6uc5NApHzzQz0VUAxAgoJtp8aKQQ=="],
 
     "assertion-error": ["assertion-error@2.0.1", "", {}, "sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA=="],
 

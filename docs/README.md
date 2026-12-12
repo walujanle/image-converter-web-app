@@ -14,39 +14,26 @@ The root `CHANGELOG.md` records stable release notes.
 
 ## Project Status
 
-- **Version**: `1.1.2 - Stable Version` from `PROJECT_VERSION`.
-- **Package metadata**: `package.json` version is `1.1.2`.
+- **Version**: `1.1.5` in `PROJECT_VERSION` and `package.json`.
 - **License**: `AGPL-3.0-only`.
 - **Runtime model**: Browser-native, local-first image conversion.
 - **Maintenance posture**: feature-complete and archived. The feature set meets its intended use; changes should be limited to security fixes and dependency safety. See "Archival Notes" below.
 
 ## Validation Baseline
 
-Last verified on **2026-07-28** against `@walujanle/image-converter-wasm` 1.1.0, TypeScript 6.0.3, Node 24.14.0, and Bun 1.3.14:
+Verified on **2026-12-12** with `@walujanle/image-converter-wasm` 1.1.2, TypeScript 7.1.1-rc, Node 26.12.1, and Bun 1.4.5.
 
 | Command | Result |
 |---|---|
 | `bun run lint` | passed (Biome `recommended` preset) |
 | `bun run check` | passed (lint, formatting, and import order) |
 | `bun run typecheck` | passed |
-| `bun run test` | passed — **321 tests across 21 test files** |
-| `bun run test:coverage` | passed — **44.92% statements, 42.71% branches** |
-| `bun run audit` | no vulnerabilities |
-| `bun run build` | passed |
+| `bun run test` | 322 tests pass across 21 files |
+| `bun run test:coverage` | 46.02% statements, 42.51% branches |
+| `bun run audit` | No known vulnerabilities reported across 166 packages |
+| `bun run production` | Frozen install and production build pass |
 
-### Reading the coverage number
-
-**45% is the honest figure and it replaced a misleading 96.57%.** Coverage previously
-measured only `core/`, `domain/`, `utils/`, and `data/` — 672 statements, out of the
-1,658 the app had at the time — and reported a high percentage over that subset while
-the store, every hook, every component, and the worker bridge went unmeasured. Both defects fixed in this
-release lived in that unmeasured region.
-
-Coverage now includes all of `src/`. The percentage went down because the denominator
-grew, not because tests were removed. The pure layers that carry the security-relevant
-logic — `domain/validation.ts`, `data/workerPool.ts`, `data/workerClient.ts` — remain
-above 95%; React components are largely untested, which is a deliberate and disclosed
-limit, not a hidden one.
+The coverage report includes the store, hooks, components, and workers. Most component behavior is outside the automated unit suite. A smoke test in Edge against the production preview verifies 16-bit PNG output, Archive's PNG compression setting, a two-file WebP Lossless ZIP, JPEG resizing, and AVIF cropping.
 
 ## Source Of Truth
 

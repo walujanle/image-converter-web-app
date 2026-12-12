@@ -61,6 +61,22 @@ describe("createWasmConvertOptions", () => {
     ).toBe(false);
   });
 
+  it("avoids Archive's near-lossless preprocessing for explicit WebP lossless", () => {
+    const settings = {
+      ...DEFAULT_SETTINGS,
+      format: "webp",
+      intent: "Archive",
+      quality: 0.95,
+    } as const;
+
+    expect(
+      createWasmConvertOptions({ ...settings, compressionMode: "lossless" }),
+    ).toMatchObject({ lossless: true, quality: 100 });
+    expect(
+      createWasmConvertOptions({ ...settings, compressionMode: "lossy" }),
+    ).toMatchObject({ lossless: false, quality: 95 });
+  });
+
   it("forwards the encode intent to the engine", () => {
     expect(createWasmConvertOptions(DEFAULT_SETTINGS).intent).toBe("Balanced");
 

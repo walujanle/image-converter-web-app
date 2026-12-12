@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## 1.1.5 - 2026-12-12
+
+- Use the published `@walujanle/image-converter-wasm@1.1.2`. PNG output preserves 16-bit samples when the decoded image has them, and concurrent requests in a worker share in-progress codec initialization.
+- Preserve explicit WebP Lossless with the Archive intent. Show when Archive sets PNG compression so the control reflects what the engine applies.
+
+## 1.1.4 - 2026-12-12
+
+- Use one image queue across screen sizes. Keep conversion settings and presets beside the queue on larger screens and in dialogs on phones.
+- Probe image dimensions in a short-lived worker. Schedule conversion by estimated memory as well as concurrency, and retire idle workers.
+- Warm the selected codec. Cache WASM assets on demand and serve the single-threaded build without cross-origin isolation headers.
+- Pin the published TypeScript 7.1 release candidate, `7.1.1-rc`. The web app continues to install the published `@walujanle/image-converter-wasm@1.1.0` from npm.
+
 # v1.1.3 - 11 December 2026
 
 - Upgrade the web toolchain and runtime dependencies and refresh the frozen Bun lockfile.
@@ -13,13 +25,6 @@ The 1.1.1 Content-Security-Policy was strict enough to block scripts that a host
 platform injects into the page on its own. The app itself was unaffected — it loads no
 third-party scripts, and conversions kept working — but the browser console filled with
 violation reports and whatever platform feature those scripts powered did not run.
-
-## 1.1.4 - 2026-12-12
-
-- Use one image queue across screen sizes. Keep conversion settings and presets beside the queue on larger screens and in dialogs on phones.
-- Probe image dimensions in a short-lived worker. Schedule conversion by estimated memory as well as concurrency, and retire idle workers.
-- Warm the selected codec. Cache WASM assets on demand and serve the single-threaded build without cross-origin isolation headers.
-- Pin the published TypeScript 7.1 release candidate, `7.1.1-rc`. The web app continues to install the published `@walujanle/image-converter-wasm@1.1.0` from npm.
 
 ## Added
 

@@ -2,7 +2,7 @@
 
 A browser-native image converter for batch image processing. Files are processed locally in the browser with Web Workers and the `@walujanle/image-converter-wasm` Rust/WebAssembly package. This repository does not include an upload API.
 
-**Current project version**: `1.1.4`
+**Current project version**: `1.1.5`
 
 ## What It Does
 
@@ -28,7 +28,7 @@ A browser-native image converter for batch image processing. Files are processed
 - Zustand
 - Tailwind CSS 4
 - Web Workers
-- `@walujanle/image-converter-wasm` 1.1.0 Rust/WASM image engine package
+- `@walujanle/image-converter-wasm` 1.1.2 Rust/WASM image engine package
 - JSZip
 - Biome
 - Vitest
@@ -38,6 +38,8 @@ A browser-native image converter for batch image processing. Files are processed
 Image processing is not implemented directly in this web app. The conversion engine is provided by the npm package `@walujanle/image-converter-wasm`.
 
 The web app uses that package from its Web Worker boundary for image decoding, crop, resize, encoding, metadata handling, and output dimension parsing. UI, queueing, presets, storage, downloads, ZIP packaging, cache registration, and service-worker generation stay in this repository.
+
+PNG output retains 16-bit samples when the decoded input contains them. Archive applies stronger PNG compression automatically. Selecting WebP Lossless uses the encoder's lossless mode even with Archive selected.
 
 ## Quick Start
 
@@ -138,7 +140,7 @@ Full WCAG conformance still requires manual assistive technology testing and aut
 - GIF and BMP input are not part of the current Rust/WASM image engine contract.
 - Resize controls are available in advanced mode only with optional aspect ratio lock. Maximum resize input is 7680 px.
 - HEIC/HEIF is input-only; HEIC output encoding is intentionally unavailable in the current Rust/WASM engine.
-- PNG compression optimization is optional.
+- Balanced and Social let you choose stronger PNG compression. Archive always uses it.
 - Auto suffix appends resolution and quality info to output filenames when enabled.
 - Numbering is available only when dataset log generation is enabled and applies to the generated dataset log file, not to individual filenames.
 - Dataset log generation forces non-individual downloads through ZIP packaging when enabled, including single-image batch downloads, so `dataset_log.txt` is delivered with the images.
@@ -146,19 +148,7 @@ Full WCAG conformance still requires manual assistive technology testing and aut
 
 ## Validation Baseline
 
-The web build uses published WASM engine 1.1.0 and TypeScript 7.1.1-rc. Build with Node.js 24 or newer and Bun. The lockfile keeps the exact npm versions.
-
-- `bun run lint`: passed, on Biome's `recommended` preset.
-- `bun run check`: passed, including formatting and import order.
-- `bun run typecheck`: passed.
-- `bun run test`: 321 tests passed across 21 test files.
-- `bun run audit`: no vulnerabilities found.
-- `bun run build`: passed.
-
-The coverage figure is lower than 1.1.0's because it is now measured honestly. Coverage
-previously excluded the store, hooks, components, and worker bridge, reporting 96.57%
-over the pure layers alone. Nothing stopped being tested; the denominator more than
-doubled. See the [Documentation Index](./docs/README.md) for the full explanation.
+The published WASM engine and TypeScript release candidate are pinned in the Bun lockfile. The verification record covers the tests, dependency audit, production build, and browser downloads. [Validation results](./docs/README.md#validation-baseline)
 
 ## Stable Status
 

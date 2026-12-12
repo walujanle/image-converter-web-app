@@ -7,10 +7,10 @@ This guide is for developers and AI assistants continuing Image Converter Web Ap
 ## Quick Context
 
 - **Project**: Image Converter Web App.
-- **Version**: `1.1.2 - Stable Version`.
+- **Version**: `1.1.5`.
 - **Type**: Browser-native image conversion app.
-- **Runtime**: React + TypeScript + Vite + Web Workers + `@walujanle/image-converter-wasm` 1.1.0.
-- **Toolchain**: Node 24 LTS, TypeScript 6. TypeScript 7 is deliberately not used yet; the 7.x line is still settling and 6.x is the current stable target for this repo.
+- **Runtime**: React, Vite, Web Workers, and `@walujanle/image-converter-wasm` 1.1.2.
+- **Toolchain**: Node.js 24 or newer, Bun 1.4.5, and TypeScript 7.1.1-rc.
 - **State**: Zustand.
 - **Validation**: Bun scripts, TypeScript strict mode, Biome, Vitest.
 - **Production cache**: generated service worker from `vite.config.ts`, registered by `src/data/appCache.ts`.
@@ -57,29 +57,7 @@ import order; `biome check --write .` applies both.
 
 ## Current Validation Baseline
 
-Last verified on **2026-07-28** with Node 24.14.0, Bun 1.3.14, TypeScript 6.0.3, and
-`@walujanle/image-converter-wasm` 1.1.0:
-
-- `bun run lint`: passed, on Biome's `recommended` preset.
-- `bun run check`: passed, including formatting and import order.
-- `bun run typecheck`: passed.
-- `bun run test`: passed with **21 test files and 321 tests**.
-- `bun run test:coverage`: passed — **44.92% statements, 42.71% branches, measured across all of `src/`**.
-- `bun run audit`: no vulnerabilities found.
-- `bun run build`: passed.
-
-Two of these numbers moved for reasons worth knowing before you compare them to an older
-copy of this file:
-
-- **Lint** previously ran with `"preset": "none"` and six rules enabled, so a passing
-  `bun run lint` meant very little. On the recommended preset it surfaced 33 real
-  diagnostics, all now fixed or suppressed with a written reason.
-- **Coverage** previously read 96.57% because it measured only `core/`, `domain/`,
-  `utils/`, and `data/`. It now measures all of `src/`. Nothing was untested that used to
-  be tested; the denominator grew from 672 statements to 1,658 on the same tree, and
-  reads 1,616 now that the dead modules are gone.
-
-This baseline is not a guarantee after future dependency or source changes. Re-run the relevant commands after changes.
+Re-run the relevant commands after dependency or worker changes and record the results for the current release. [Validation results](./README.md#validation-baseline)
 
 ## Import Aliases
 
